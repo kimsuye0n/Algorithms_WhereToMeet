@@ -1,0 +1,82 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: clamp(2rem, 10vw, 7rem) 1rem;
+  background: #eef4f3;
+  color: #18312c;
+  font-family: system-ui, sans-serif;
+}
+
+main {
+  max-width: 36rem;
+  margin: auto;
+  padding: clamp(1.25rem, 5vw, 2.5rem);
+  border: 1px solid #d4e2de;
+  border-radius: 24px;
+  background: #fff;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2rem, 7vw, 3rem);
+  letter-spacing: -.05em;
+}
+
+p {
+  line-height: 1.6;
+}
+
+.locations {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .75rem;
+  margin: 1.75rem 0;
+}
+
+button {
+  min-height: 3.75rem;
+  border: 1px solid #afc8c0;
+  border-radius: 12px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: #17634f;
+}
+
+button[aria-pressed="true"] {
+  background: #17634f;
+  border-color: #17634f;
+  color: #fff;
+}
+
+button:focus-visible {
+  outline: 3px solid #17634f;
+  outline-offset: 3px;
+}
+
+section {
+  padding: 1rem 1.25rem;
+  border-radius: 12px;
+  background: #eef4f3;
+}
+
+h2, #selection {
+  margin: 0;
+}
+
+h2 {
+  font-size: 1rem;
+}
+
+#selection {
+  margin-top: .35rem;
+}

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>어디서 만날까?</title>
+  <link rel="stylesheet" href="../static/css/style.css">
+  <script src="../static/js/main.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>어디서 만날까?</h1>
+    <p>각자의 출발점을 골라 주세요. 다시 누르면 선택이 해제돼요.</p>
+    <div class="locations" role="group" aria-label="출발점">
+      <button type="button" data-node="0" aria-pressed="false">0번</button>
+      <button type="button" data-node="1" aria-pressed="false">1번</button>
+      <button type="button" data-node="2" aria-pressed="false">2번</button>
+    </div>
+    <section aria-labelledby="selection-title">
+      <h2 id="selection-title">선택한 출발점</h2>
+      <p id="selection" aria-live="polite">없음</p>
+    </section>
+  </main>
+</body>
+</html>
