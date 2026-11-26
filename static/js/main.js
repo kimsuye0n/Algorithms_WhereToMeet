@@ -17,3 +17,20 @@ for (const button of buttons) {
     selection.textContent = labels.join(", ") || "없음";
   });
 }
+const findButton = document.querySelector("#find-meeting");
+const meetingResult = document.querySelector("#meeting-result");
+
+findButton.addEventListener("click", () => {
+  if (selectedNodes.size < 2) {
+    meetingResult.textContent = "출발점을 두 곳 이상 골라 주세요.";
+    return;
+  }
+
+const algorithm = document.querySelector("#algorithm");
+const criterion = document.querySelector("#criterion");
+
+const algorithmLabel = algorithm.selectedOptions[0].textContent;
+const criterionLabel = criterion.selectedOptions[0].textContent;
+
+meetingResult.textContent =
+  `예시 결과 · 1번에서 만나요! (${algorithmLabel} / ${criterionLabel})`;});
