@@ -1,29 +1,16 @@
 import json
 import os
 
-from flask import Flask, request, jsonify, render_template
+from data.map_loader import load_graph
 
-from structures.graph import Graph
+from flask import Flask, request, jsonify, render_template
+from flask import send_from_directory
+
 from algorithms.meeting_point import find_meeting_point
 
 app = Flask(__name__)
 
-def create_graph_from_json():
-    file_path = os.path.join(
-        os.path.dirname(__file__),
-        "data",
-        "map_data.json"
-    )
 
-    with open(file_path, "r", encoding="utf-8") as file:
-        map_data = json.load(file)
-
-    graph = Graph(map_data["num_nodes"])
-
-    for u, v, weight in map_data["edges"]:
-        graph.add_edge(u, v, weight)
-
-    return graph
 
 
 @app.route("/")
@@ -63,7 +50,7 @@ def meeting_point():
             "message": "Invalid criterion"
         }), 400
 
-    graph = create_graph_from_json()
+    graph = load_graph()
 
     if any(type(node) is not int or node < 0 or node >= graph.num_nodes
            for node in sources):
@@ -99,6 +86,22 @@ def meeting_point():
             "success": False,
             "message": str(e)
         }), 400
+@app.route("/map-background")
+def map_background():
+    return send_from_directory(
+        os.path.join(app.root_path, "data"),
+        "map_background.png"
+    )
+
+
+@app.route("/api/map-data")
+def map_data():
+    file_path = os.path.join(
+        app.root_path, "data", "map_data.json"
+    )
+
+    with open(file_path, "r", encoding="utf-8") as file:
+        return jsonify(json.load(file))
 
 
 if __name__ == "__main__":

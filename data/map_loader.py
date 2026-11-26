@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from Structures.graph import Graph
+from structures.graph import Graph
 
 
 def load_graph():

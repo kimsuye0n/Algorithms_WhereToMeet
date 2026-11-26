@@ -2,159 +2,451 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Where To Meet</title>
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Where To Meet?</title>
 
-        body {
-            font-family: Arial, sans-serif;
-            background: #f4f6fb;
-            margin: 0;
-            padding: 40px 20px;
-            color: #263247;
-        }
+<style>
+* { box-sizing: border-box; }
 
-        .container {
-            max-width: 650px;
-            margin: auto;
-            background: white;
-            padding: 32px;
-            border-radius: 16px;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.06);
-        }
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f3f5f9;
+    color: #263247;
+}
 
-        h1 {
-            text-align: center;
-            margin-bottom: 8px;
-        }
+header {
+    background: #fff;
+    padding: 22px 5%;
+    border-bottom: 1px solid #e5e8ef;
+}
 
-        .description {
-            text-align: center;
-            color: #777;
-            margin-bottom: 30px;
-        }
+header h1 { margin: 0; font-size: 25px; }
+header p { margin: 7px 0 0; color: #7b8495; }
 
-        label {
-            display: block;
-            margin: 18px 0 8px;
-            font-weight: bold;
-        }
+.container {
+    max-width: 1450px;
+    margin: 28px auto;
+    padding: 0 22px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 22px;
+}
 
-        input, select {
-            width: 100%;
-            padding: 12px;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            font-size: 15px;
-        }
+.panel {
+    background: white;
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 3px 14px rgba(0,0,0,.04);
+}
 
-        button {
-            width: 100%;
-            margin-top: 25px;
-            padding: 14px;
-            background: #4776e6;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-        }
+.map-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
 
-        button:hover {
-            background: #345fc5;
-        }
+.map-title h2 { margin: 0; font-size: 18px; }
 
-        #result {
-            margin-top: 25px;
-            padding: 20px;
-            border-radius: 10px;
-            background: #f5f7fb;
-            display: none;
-        }
+#mapCanvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    border: 1px solid #e5e8ef;
+    border-radius: 8px;
+    cursor: crosshair;
+}
 
-        #result h3 {
-            margin-top: 0;
-        }
+.hint {
+    color: #818a9a;
+    font-size: 12px;
+    margin-top: 10px;
+}
 
-        pre {
-            white-space: pre-wrap;
-            overflow-wrap: anywhere;
-            font-size: 14px;
-            line-height: 1.6;
-        }
+label {
+    display: block;
+    font-weight: bold;
+    margin: 20px 0 8px;
+    font-size: 14px;
+}
 
-        .hint {
-            color: #888;
-            font-size: 13px;
-            margin-top: 6px;
-        }
-    </style>
+input, select {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #dce1e9;
+    border-radius: 7px;
+    font-size: 14px;
+    background: white;
+}
+
+button {
+    border: none;
+    border-radius: 7px;
+    padding: 12px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.primary {
+    width: 100%;
+    margin-top: 22px;
+    color: white;
+    background: #4169df;
+    font-size: 15px;
+}
+
+.primary:hover { background: #3154bd; }
+
+.secondary {
+    background: #edf0f6;
+    color: #46536a;
+    margin-top: 8px;
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 15px;
+    font-size: 12px;
+    color: #657087;
+}
+
+.dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 5px;
+}
+
+#result {
+    display: none;
+    margin-top: 20px;
+}
+
+#result h3 { margin-top: 0; }
+
+.result-item {
+    padding: 12px;
+    margin-top: 9px;
+    background: #f5f7fb;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.status {
+    color: #7c8799;
+    font-size: 12px;
+    margin-top: 12px;
+}
+
+@media(max-width: 850px) {
+    .container { grid-template-columns: 1fr; }
+}
+</style>
 </head>
 
 <body>
+
+<header>
+    <h1>Where To Meet?</h1>
+    <p>Find the optimal meeting point for multiple participants.</p>
+</header>
+
 <div class="container">
-    <h1>Where To Meet</h1>
-    <p class="description">
-        Find the optimal meeting point for multiple participants.
-    </p>
 
-    <label for="sources">출발 노드</label>
-    <input
-        type="text"
-        id="sources"
-        placeholder="예: 0, 2, 5"
-        value="0, 11"
-    >
-    <p class="hint">여러 출발 노드는 쉼표(,)로 구분해 주세요.</p>
+    <section class="panel">
+        <div class="map-title">
+            <h2>Meeting Map</h2>
+            <span id="nodeInfo">지도 로딩 중...</span>
+        </div>
 
-    <label for="algorithm">알고리즘 선택</label>
-    <select id="algorithm">
-        <option value="bfs">BFS</option>
-        <option value="dijkstra" selected>Dijkstra</option>
-    </select>
+        <canvas id="mapCanvas" width="1075" height="640"></canvas>
 
-    <label for="criterion">최적화 기준</label>
-    <select id="criterion">
-        <option value="min_sum">총 이동 비용 최소화</option>
-        <option value="min_max">최대 개인 이동 비용 최소화</option>
-    </select>
+        <p class="hint">
+            지도의 노드를 클릭하면 출발 노드에 추가됩니다.
+            선택한 노드를 다시 클릭하면 선택이 해제됩니다.
+        </p>
 
-    <button onclick="findMeetingPoint()">
-        최적 만남 지점 찾기
-    </button>
+        <div class="legend">
+            <span><i class="dot" style="background:#4169df"></i>일반 노드</span>
+            <span><i class="dot" style="background:#16a36a"></i>출발 노드</span>
+            <span><i class="dot" style="background:#ef4444"></i>만남 지점</span>
+            <span><i class="dot" style="background:#f59e0b"></i>이동 경로</span>
+        </div>
 
-    <div id="result">
-        <h3>계산 결과</h3>
-        <pre id="resultContent"></pre>
-    </div>
+        <div id="result">
+            <h3>계산 결과</h3>
+            <div id="resultContent"></div>
+        </div>
+    </section>
+
+    <aside class="panel">
+        <h2>알고리즘 설정</h2>
+
+        <label for="sources">출발 노드</label>
+        <input id="sources" type="text" placeholder="예: 0, 11">
+        <p class="hint">쉼표로 구분하거나 지도에서 노드를 클릭하세요.</p>
+
+        <button class="secondary" onclick="clearSources()">
+            출발 노드 초기화
+        </button>
+
+        <label for="algorithm">알고리즘</label>
+        <select id="algorithm">
+            <option value="bfs">BFS</option>
+            <option value="dijkstra" selected>Dijkstra</option>
+        </select>
+
+        <label for="criterion">최적화 기준</label>
+        <select id="criterion">
+            <option value="min_sum">총 이동 비용 최소화</option>
+            <option value="min_max">최대 개인 이동 비용 최소화</option>
+        </select>
+
+        <button class="primary" onclick="findMeetingPoint()">
+            최적 만남 지점 찾기
+        </button>
+
+        <p class="status" id="status">
+            지도를 불러오는 중입니다.
+        </p>
+    </aside>
+
 </div>
 
 <script>
-async function findMeetingPoint() {
-    const resultBox = document.getElementById("result");
-    const resultContent = document.getElementById("resultContent");
+const canvas = document.getElementById("mapCanvas");
+const ctx = canvas.getContext("2d");
 
-    const sourcesText = document.getElementById("sources").value;
+const sourcesInput = document.getElementById("sources");
+const statusText = document.getElementById("status");
+const resultBox = document.getElementById("result");
+const resultContent = document.getElementById("resultContent");
 
-    const sources = sourcesText.split(",").map(value => {
-        const trimmed = value.trim();
+const background = new Image();
 
-        if (!/^\d+$/.test(trimmed)) {
-            throw new Error("출발 노드는 0 이상의 정수로 입력해 주세요.");
+let mapData = null;
+let selectedSources = [];
+let lastResult = null;
+
+const pathColors = [
+    "#f59e0b",
+    "#8b5cf6",
+    "#06a6a6",
+    "#ec4899",
+    "#2563eb",
+    "#84a52b"
+];
+
+// 지도와 노드 데이터 불러오기
+async function initializeMap() {
+    try {
+        const response = await fetch("/api/map-data");
+
+        if (!response.ok) {
+            throw new Error("지도 데이터를 불러오지 못했습니다.");
         }
 
-        return Number(trimmed);
-    });
+        mapData = await response.json();
 
-    if (sources.length === 0 || sourcesText.trim() === "") {
-        alert("출발 노드를 입력해 주세요.");
+        background.onload = function() {
+            drawMap();
+
+            document.getElementById("nodeInfo").textContent =
+                `노드 ${mapData.nodes.length}개 | 간선 ${mapData.edges.length}개`;
+
+            statusText.textContent = "지도가 준비되었습니다.";
+        };
+
+        background.onerror = function() {
+            statusText.textContent = "지도 이미지를 불러오지 못했습니다.";
+        };
+
+        background.src = "/map-background";
+
+    } catch (error) {
+        statusText.textContent = error.message;
+    }
+}
+
+// 지도 전체 그리기
+function drawMap() {
+    if (!mapData || !background.complete || !background.naturalWidth) return;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(background, 0, 0, canvas.width, canvas.height);
+
+    // 간선 그리기
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(65, 105, 225, 0.55)";
+
+    for (const edge of mapData.edges) {
+        const from = mapData.nodes.find(n => n.id === edge.from);
+        const to = mapData.nodes.find(n => n.id === edge.to);
+
+        if (!from || !to) continue;
+
+        ctx.beginPath();
+        ctx.moveTo(from.x, from.y);
+        ctx.lineTo(to.x, to.y);
+        ctx.stroke();
+    }
+
+    // 이동 경로 그리기
+    if (lastResult && lastResult.success) {
+        const paths = lastResult.paths;
+
+        paths.forEach((path, index) => {
+            if (!path || path.length < 2) return;
+
+            ctx.beginPath();
+            ctx.strokeStyle = pathColors[index % pathColors.length];
+            ctx.lineWidth = 5;
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+
+            path.forEach((nodeId, i) => {
+                const node = mapData.nodes.find(n => n.id === nodeId);
+                if (!node) return;
+
+                if (i === 0) ctx.moveTo(node.x, node.y);
+                else ctx.lineTo(node.x, node.y);
+            });
+
+            ctx.stroke();
+        });
+    }
+
+    // 노드 그리기
+    for (const node of mapData.nodes) {
+        let color = "#4169df";
+        let radius = 5;
+
+        if (selectedSources.includes(node.id)) {
+            color = "#16a36a";
+            radius = 8;
+        }
+
+        if (lastResult && lastResult.success &&
+            node.id === lastResult.meeting_node) {
+            color = "#ef4444";
+            radius = 11;
+        }
+
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "white";
+        ctx.stroke();
+
+        ctx.font = "12px Arial";
+        ctx.fillStyle = "#263247";
+        ctx.fillText(node.id, node.x + 8, node.y - 8);
+    }
+}
+
+// 지도에서 노드 클릭
+canvas.addEventListener("click", function(event) {
+    if (!mapData) return;
+
+    const rect = canvas.getBoundingClientRect();
+
+    const x = (event.clientX - rect.left) * canvas.width / rect.width;
+    const y = (event.clientY - rect.top) * canvas.height / rect.height;
+
+    let nearestNode = null;
+    let minDistance = 15;
+
+    for (const node of mapData.nodes) {
+        const distance = Math.hypot(node.x - x, node.y - y);
+
+        if (distance < minDistance) {
+            minDistance = distance;
+            nearestNode = node;
+        }
+    }
+
+    if (!nearestNode) return;
+
+    if (selectedSources.includes(nearestNode.id)) {
+        selectedSources = selectedSources.filter(
+            id => id !== nearestNode.id
+        );
+    } else {
+        selectedSources.push(nearestNode.id);
+    }
+
+    selectedSources.sort((a, b) => a - b);
+    sourcesInput.value = selectedSources.join(", ");
+
+    lastResult = null;
+    resultBox.style.display = "none";
+    drawMap();
+});
+
+// 입력창과 선택 상태 동기화
+sourcesInput.addEventListener("change", function() {
+    try {
+        selectedSources = parseSources();
+        lastResult = null;
+        drawMap();
+    } catch (error) {
+        alert(error.message);
+    }
+});
+
+function parseSources() {
+    const text = sourcesInput.value.trim();
+
+    if (!text) {
+        throw new Error("출발 노드를 입력해 주세요.");
+    }
+
+    const values = text.split(",").map(value => value.trim());
+
+    if (values.some(value => !/^\d+$/.test(value))) {
+        throw new Error("출발 노드는 0 이상의 정수로 입력해 주세요.");
+    }
+
+    const sources = values.map(Number);
+
+    if (new Set(sources).size !== sources.length) {
+        throw new Error("중복된 출발 노드가 있습니다.");
+    }
+
+    return sources;
+}
+
+function clearSources() {
+    selectedSources = [];
+    sourcesInput.value = "";
+    lastResult = null;
+    resultBox.style.display = "none";
+    drawMap();
+}
+
+// 알고리즘 실행
+async function findMeetingPoint() {
+    let sources;
+
+    try {
+        sources = parseSources();
+    } catch (error) {
+        alert(error.message);
         return;
     }
+
+    selectedSources = sources;
+    lastResult = null;
+    drawMap();
 
     const data = {
         sources: sources,
@@ -162,8 +454,9 @@ async function findMeetingPoint() {
         criterion: document.getElementById("criterion").value
     };
 
+    statusText.textContent = "최적 만남 지점을 계산하고 있습니다.";
     resultBox.style.display = "block";
-    resultContent.textContent = "계산 중입니다...";
+    resultContent.textContent = "계산 중...";
 
     try {
         const response = await fetch("/api/meeting-point", {
@@ -176,14 +469,83 @@ async function findMeetingPoint() {
 
         const result = await response.json();
 
-        resultContent.textContent =
-            JSON.stringify(result, null, 2);
+        if (!response.ok) {
+            throw new Error(result.message || "요청에 실패했습니다.");
+        }
+
+        if (!result.success) {
+            lastResult = null;
+            drawMap();
+
+            resultContent.textContent =
+                result.message || "공통 만남 지점을 찾지 못했습니다.";
+
+            statusText.textContent = "계산 결과가 없습니다.";
+            return;
+        }
+
+        lastResult = result;
+        drawMap();
+        showResult(result);
+
+        statusText.textContent = "계산이 완료되었습니다.";
 
     } catch (error) {
-        resultContent.textContent =
-            "오류가 발생했습니다: " + error.message;
+        resultContent.textContent = "오류: " + error.message;
+        statusText.textContent = "계산에 실패했습니다.";
     }
 }
+
+// 결과 표시
+function showResult(result) {
+    const algorithm = document.getElementById("algorithm").value;
+    const criterion = document.getElementById("criterion").value;
+
+    const algorithmName =
+        algorithm === "bfs" ? "BFS" : "Dijkstra";
+
+    const criterionName =
+        criterion === "min_sum"
+        ? "총 이동 비용 최소화"
+        : "최대 개인 이동 비용 최소화";
+
+    let html = `
+        <div class="result-item">
+            <strong>최적 만남 지점</strong><br>
+            노드 ${result.meeting_node}
+        </div>
+
+        <div class="result-item">
+            <strong>알고리즘</strong>: ${algorithmName}<br>
+            <strong>최적화 기준</strong>: ${criterionName}
+        </div>
+    `;
+
+    result.costs.forEach((cost, index) => {
+        html += `
+            <div class="result-item">
+                <span style="color:${pathColors[index % pathColors.length]}">
+                    ● 참가자 ${index + 1}
+                </span><br>
+                출발 노드: ${selectedSources[index]}<br>
+                이동 비용: ${cost}<br>
+                경로: ${result.paths[index].join(" → ")}
+            </div>
+        `;
+    });
+
+    html += `
+        <div class="result-item">
+            <strong>총 이동 비용</strong>: ${result.total_cost}<br>
+            <strong>최대 개인 이동 비용</strong>: ${result.max_cost}
+        </div>
+    `;
+
+    resultContent.innerHTML = html;
+}
+
+initializeMap();
 </script>
+
 </body>
 </html>
