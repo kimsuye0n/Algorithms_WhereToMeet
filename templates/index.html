@@ -1,0 +1,189 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Where To Meet</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6fb;
+            margin: 0;
+            padding: 40px 20px;
+            color: #263247;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: auto;
+            background: white;
+            padding: 32px;
+            border-radius: 16px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.06);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        .description {
+            text-align: center;
+            color: #777;
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            margin: 18px 0 8px;
+            font-weight: bold;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 25px;
+            padding: 14px;
+            background: #4776e6;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #345fc5;
+        }
+
+        #result {
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 10px;
+            background: #f5f7fb;
+            display: none;
+        }
+
+        #result h3 {
+            margin-top: 0;
+        }
+
+        pre {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .hint {
+            color: #888;
+            font-size: 13px;
+            margin-top: 6px;
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+    <h1>Where To Meet</h1>
+    <p class="description">
+        Find the optimal meeting point for multiple participants.
+    </p>
+
+    <label for="sources">출발 노드</label>
+    <input
+        type="text"
+        id="sources"
+        placeholder="예: 0, 2, 5"
+        value="0, 11"
+    >
+    <p class="hint">여러 출발 노드는 쉼표(,)로 구분해 주세요.</p>
+
+    <label for="algorithm">알고리즘 선택</label>
+    <select id="algorithm">
+        <option value="bfs">BFS</option>
+        <option value="dijkstra" selected>Dijkstra</option>
+    </select>
+
+    <label for="criterion">최적화 기준</label>
+    <select id="criterion">
+        <option value="min_sum">총 이동 비용 최소화</option>
+        <option value="min_max">최대 개인 이동 비용 최소화</option>
+    </select>
+
+    <button onclick="findMeetingPoint()">
+        최적 만남 지점 찾기
+    </button>
+
+    <div id="result">
+        <h3>계산 결과</h3>
+        <pre id="resultContent"></pre>
+    </div>
+</div>
+
+<script>
+async function findMeetingPoint() {
+    const resultBox = document.getElementById("result");
+    const resultContent = document.getElementById("resultContent");
+
+    const sourcesText = document.getElementById("sources").value;
+
+    const sources = sourcesText.split(",").map(value => {
+        const trimmed = value.trim();
+
+        if (!/^\d+$/.test(trimmed)) {
+            throw new Error("출발 노드는 0 이상의 정수로 입력해 주세요.");
+        }
+
+        return Number(trimmed);
+    });
+
+    if (sources.length === 0 || sourcesText.trim() === "") {
+        alert("출발 노드를 입력해 주세요.");
+        return;
+    }
+
+    const data = {
+        sources: sources,
+        algorithm: document.getElementById("algorithm").value,
+        criterion: document.getElementById("criterion").value
+    };
+
+    resultBox.style.display = "block";
+    resultContent.textContent = "계산 중입니다...";
+
+    try {
+        const response = await fetch("/api/meeting-point", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        resultContent.textContent =
+            JSON.stringify(result, null, 2);
+
+    } catch (error) {
+        resultContent.textContent =
+            "오류가 발생했습니다: " + error.message;
+    }
+}
+</script>
+</body>
+</html>
