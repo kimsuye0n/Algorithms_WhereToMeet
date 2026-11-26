@@ -1,42 +1,62 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>어디서 만날까?</title>
-  <link rel="stylesheet" href="../static/css/style.css">
-  <script src="../static/js/main.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where To Meet? - Cozy Village</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </head>
 <body>
-  <main>
-    <h1>어디서 만날까?</h1>
-    <p>각자의 출발점을 골라 주세요. 다시 누르면 선택이 해제돼요.</p>
-    <div class="locations" role="group" aria-label="출발점">
-      <button type="button" data-node="0" aria-pressed="false">0번</button>
-      <button type="button" data-node="1" aria-pressed="false">1번</button>
-      <button type="button" data-node="2" aria-pressed="false">2번</button>
+<header class="site-header"><div class="header-inner">
+  <div><div class="logo">🌿 Where To Meet?</div><div class="subtitle">A little village, a perfect meeting place.</div></div>
+  <div class="header-tag">✿ COZY VILLAGE ✿</div>
+</div></header>
+<main class="container">
+<section class="stats">
+  <article class="stat-card"><div class="stat-label">🌱 VILLAGE NODES</div><div class="stat-value" id="nodeStat">--</div></article>
+  <article class="stat-card"><div class="stat-label">🌳 VILLAGE PATHS</div><div class="stat-value" id="edgeStat">--</div></article>
+  <article class="stat-card"><div class="stat-label">💚 SELECTED</div><div class="stat-value" id="selectedStat">0</div></article>
+</section>
+<div class="main-layout">
+<section class="panel">
+  <div class="map-top"><h2 class="panel-title">🗺️ Village Map</h2><span id="mapStatus" class="map-status">지도 불러오는 중...</span></div>
+  <div class="canvas-wrap"><canvas id="mapCanvas" width="1075" height="640"></canvas></div>
+  <div class="map-help">🌼 지도 위 노드를 클릭해 출발지를 선택하세요. 다시 클릭하면 선택 해제됩니다.</div>
+  <div class="legend">
+    <span><i class="dot normal"></i> 일반 노드</span><span><i class="dot source"></i> 출발 노드</span>
+    <span><i class="dot visited"></i> 탐색 노드</span><span><i class="dot meeting"></i> 만남 지점</span>
+    <span><i class="line-swatch"></i> 최종 경로</span>
+  </div>
+  <section class="animation-panel" id="animationPanel" hidden>
+    <h3>🌼 마을 탐험 진행 상황</h3>
+    <div class="progress-info"><span id="phaseText">탐색 준비</span><span id="progressText">0%</span></div>
+    <div class="progress-track"><div id="progressBar"></div></div>
+    <div class="animation-buttons">
+      <button type="button" id="playButton">⏸ 일시정지</button>
+      <button type="button" id="stepButton">⏭ 한 단계</button>
+      <button type="button" id="replayButton">↻ 다시 보기</button>
     </div>
-    <section aria-labelledby="selection-title">
-      <h2 id="selection-title">선택한 출발점</h2>
-      <p id="selection" aria-live="polite">없음</p>
-    </section>
-    <p>
-  <label for="algorithm">이동 비용 계산 방식</label>
-  <select id="algorithm">
-    <option value="bfs">BFS · 도로 구간 수</option>
-    <option value="dijkstra">다익스트라 · 도로별 이동 비용</option>
-  </select>
-</p>
-
-<p>
-  <label for="criterion">만남 장소 선택 기준</label>
-  <select id="criterion">
-    <option value="min_sum">모두의 이동 비용 합이 가장 작은 곳</option>
-    <option value="min_max">가장 큰 개인 이동 비용이 가장 작은 곳</option>
-  </select>
-</p>
-    <button type="button" id="find-meeting">만남 장소 찾기</button>
-    <p id="meeting-result" aria-live="polite"></p>
-  </main>
-</body>
-</html>
+    <label class="section-label" for="animationSpeed">탐색 속도</label>
+    <select id="animationSpeed"><option value="1000">느리게</option><option value="500" selected>보통</option><option value="180">빠르게</option></select>
+    <p class="hint" id="currentNodeText">탐색을 기다리는 중...</p>
+  </section>
+  <section class="result-panel" id="resultPanel" hidden><h3 class="result-title">✨ Quest Complete! ✨</h3><div id="resultContent"></div></section>
+</section>
+<aside class="panel settings-panel">
+  <h2 class="panel-title">🏡 Meeting Setup</h2>
+  <label class="section-label">🌿 출발지 선택</label>
+  <div class="selected-box"><div class="selected-count" id="selectedCount">선택된 출발지 0개</div><div class="node-list" id="selectedList"><span class="empty-text">지도에서 노드를 클릭해 주세요.</span></div></div>
+  <p class="hint">최소 2개의 출발지를 선택해야 해요.</p>
+  <button class="secondary-btn" id="clearButton" type="button">↻ 출발지 초기화</button>
+  <label class="section-label" for="algorithm">🧭 길 찾기 알고리즘</label>
+  <select id="algorithm"><option value="bfs">BFS - 너비 우선 탐색</option><option value="dijkstra" selected>Dijkstra - 최단 경로 탐색</option></select>
+  <label class="section-label" for="criterion">⭐ 만남 장소 선정 기준</label>
+  <select id="criterion"><option value="min_sum">총 이동 비용 최소화</option><option value="min_max">최대 개인 이동 비용 최소화</option></select>
+  <button class="primary-btn" id="runButton" type="button" disabled>🌷 최적 만남 지점 찾기</button>
+  <p class="status" id="status">먼저 지도에서 출발지를 선택해 주세요.</p>
+</aside>
+</div>
+</main>
+<footer>🌻 Where To Meet? · Find your way to each other 🌻</footer>
+</body></html>
