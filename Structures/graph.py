@@ -1,4 +1,4 @@
-from linked_list import LinkedList
+from structures.linked_list import LinkedList
 
 class Graph:
     def __init__(self, num_nodes):
