@@ -3,13 +3,13 @@ const canvas = $("mapCanvas");
 const ctx = canvas.getContext("2d");
 const background = new Image();
 
+// 참가자별 탐색 영역과 최종 경로를 서로 구분하는 색상 팔레트다.
 const colors = [
-    "#f2ad55",
-    "#a88bd5",
-    "#5caaa3",
-    "#e58eaa",
-    "#668dcc",
-    "#91a85e"
+    "#ff365e",
+    "#783cfa",
+    "#ff7800",
+    "#0057ff",
+    "#d000c8"
 ];
 
 const STORAGE_KEY = "whereToMeetState_v1";
@@ -94,6 +94,7 @@ function drawMap() {
     );
 
     // 기본 간선
+    // 기본 간선은 지도와 자연스럽게 어우러지는 반투명 녹색으로 그린다.
     ctx.strokeStyle = "rgba(83, 110, 70, .55)";
     ctx.lineWidth = 2;
 
@@ -115,8 +116,26 @@ function drawMap() {
         animationData.visit_orders.forEach((order, i) => {
 
             const color = colors[i % colors.length];
+            const visited = new Set(order.slice(0, exploreStep));
 
-            order.slice(0, exploreStep).forEach(id => {
+            // 현재까지 탐색한 노드 사이의 간선도 참가자 색상으로 표시한다.
+            for (const edge of mapData.edges) {
+                if (!visited.has(edge.from) ||
+                    !visited.has(edge.to)) continue;
+
+                const a = nodeById.get(edge.from);
+                const b = nodeById.get(edge.to);
+                if (!a || !b) continue;
+
+                ctx.beginPath();
+                ctx.moveTo(a.x, a.y);
+                ctx.lineTo(b.x, b.y);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 4;
+                ctx.stroke();
+            }
+
+            visited.forEach(id => {
 
                 const n = nodeById.get(id);
                 if (!n) return;
@@ -124,11 +143,16 @@ function drawMap() {
                 ctx.beginPath();
                 ctx.arc(n.x, n.y, 10, 0, Math.PI * 2);
 
+                // 탐색한 노드는 해당 참가자의 색상으로 채운다.
                 ctx.fillStyle = color;
+                ctx.strokeStyle = color;
+                // 지도 배경과 노드 정보를 함께 볼 수 있도록 탐색 색상을 반투명하게 한다.
                 ctx.globalAlpha = .75;
                 ctx.fill();
+                // 이후에 그리는 요소가 투명해지지 않도록 기본 불투명도로 되돌린다.
                 ctx.globalAlpha = 1;
 
+                // 탐색 노드의 가장자리는 밝은 아이보리색으로 구분한다.
                 ctx.strokeStyle = "#fff8e8";
                 ctx.lineWidth = 2;
                 ctx.stroke();
@@ -149,6 +173,7 @@ function drawMap() {
                 : Math.min(routeStep + 1, path.length);
 
             ctx.beginPath();
+            // 최종 경로도 탐색 때와 같은 참가자 색상으로 연결한다.
             ctx.strokeStyle = colors[i % colors.length];
             ctx.lineWidth = 6;
             ctx.lineCap = "round";
@@ -173,7 +198,8 @@ function drawMap() {
     // 노드 표시
     for (const n of mapData.nodes) {
 
-        const isSelected = selectedSources.includes(n.id);
+        const sourceIndex = selectedSources.indexOf(n.id);
+        const isSelected = sourceIndex !== -1;
         const isHovered = n.id === hoveredNodeId;
         const isMeeting = Boolean(
             animationData &&
@@ -181,48 +207,105 @@ function drawMap() {
             n.id === animationData.meeting_node
         );
 
-        let fill = "#7896d6";
-        let radius = 6;
+        if (isSelected && !isMeeting) {
+            if (isHovered) {
+                ctx.beginPath();
+                ctx.arc(n.x, n.y, 22, 0, Math.PI * 2);
+                ctx.fillStyle = "rgba(255, 248, 232, 0.72)";
+                ctx.fill();
+            }
 
-        if (isSelected) {
-            fill = "#55a76c";
-            radius = 9;
+            // 출발지는 참가자 색상을 유지한 지도 핀 모양으로 표시한다.
+            ctx.save();
+            ctx.translate(n.x, n.y - 10);
+            ctx.scale(1.3, 1.3);
+            ctx.beginPath();
+            ctx.moveTo(0, 18);
+            ctx.bezierCurveTo(-3, 11, -10, 5, -10, -2);
+            ctx.arc(0, -2, 10, Math.PI, 0);
+            ctx.bezierCurveTo(10, 5, 3, 11, 0, 18);
+            ctx.closePath();
+            ctx.fillStyle = colors[sourceIndex % colors.length];
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = "#fff8e8";
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(0, -2, 3, 0, Math.PI * 2);
+            ctx.fillStyle = "#fff8e8";
+            ctx.fill();
+            ctx.restore();
+
+            ctx.font = "bold 12px Arial";
+            ctx.textAlign = "left";
+            ctx.fillStyle = "#493b2d";
+            ctx.fillText(n.id, n.x + 11, n.y - 12);
+            continue;
         }
 
         if (isMeeting) {
-            fill = "#e66b61";
-            radius = 13;
+            // 이모지 대신 직접 그려 별의 색상과 외곽선을 확실히 제어한다.
+            ctx.save();
+            ctx.translate(n.x, n.y);
+            ctx.beginPath();
+
+            for (let i = 0; i < 10; i++) {
+                const starRadius = i % 2 === 0 ? 26 : 12;
+                const angle = -Math.PI / 2 + i * Math.PI / 5;
+                const x = Math.cos(angle) * starRadius;
+                const y = Math.sin(angle) * starRadius;
+
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+
+            ctx.closePath();
+            ctx.fillStyle = "#ffff00";
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = "#5b3a00";
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.font = "bold 12px Arial";
+            ctx.textAlign = "left";
+            ctx.fillStyle = "#493b2d";
+            ctx.fillText(n.id, n.x + 28, n.y - 16);
+            continue;
         }
 
-        if (isHovered && !isMeeting) {
-            radius += 2;
-        }
+        // 선택되지 않은 일반 노드는 흰색으로 표시한다.
+        const fill = "#ffffff";
+        const radius = isHovered ? 4 : 2;
 
-        if (isHovered || isSelected) {
+        if (isHovered) {
             ctx.beginPath();
             ctx.arc(n.x, n.y, radius + 5, 0, Math.PI * 2);
-            ctx.fillStyle = isHovered
-                ? "rgba(255, 248, 232, 0.72)"
-                : "rgba(85, 167, 108, 0.22)";
+            ctx.fillStyle = "rgba(255, 248, 232, 0.72)";
             ctx.fill();
         }
 
         ctx.beginPath();
         ctx.arc(n.x, n.y + 2, radius + 1, 0, Math.PI * 2);
+        // 노드 아래에 반투명한 갈색 그림자를 넣어 지도에서 떠 보이게 한다.
         ctx.fillStyle = "rgba(50,40,30,.2)";
         ctx.fill();
 
         ctx.beginPath();
         ctx.arc(n.x, n.y, radius, 0, Math.PI * 2);
+        // 노드 상태에 따라 위에서 결정한 색상으로 본체를 채운다.
         ctx.fillStyle = fill;
         ctx.fill();
 
-        ctx.lineWidth = isHovered ? 2.5 : 2;
+        ctx.lineWidth = 3;
+        // 노드 외곽선은 밝은 아이보리색으로 지도 배경과 분리한다.
         ctx.strokeStyle = "#fff8e8";
         ctx.stroke();
 
         ctx.font = "600 12px 'Pretendard Variable', Pretendard, -apple-system, sans-serif";
         ctx.textAlign = "left";
+        // 노드 번호는 밝은 지도 위에서도 읽기 쉬운 진한 갈색으로 표시한다.
         ctx.fillStyle = "#493b2d";
         ctx.fillText(n.id, n.x + 9, n.y - 9);
     }
@@ -246,7 +329,7 @@ function findNearestNode(clientX, clientY) {
         * canvas.height / rect.height;
 
     let nearest = null;
-    let minDistance = 30;
+    let minDistance = Infinity;
 
     for (const n of mapData.nodes) {
 
