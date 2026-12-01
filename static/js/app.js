@@ -12,17 +12,22 @@ const colors = [
     "#91a85e"
 ];
 
+const STORAGE_KEY = "whereToMeetState_v1";
+
 let mapData = null;
 let nodeById = new Map();
 let selectedSources = [];
+let hoveredNodeId = null;
 
 let animationData = null;
+let lastRunMeta = null;
 let phase = "idle";
 let exploreStep = 0;
 let routeStep = 0;
 
 let timer = null;
 let playing = false;
+let isRestoringState = false;
 
 
 // ========================================
@@ -43,25 +48,29 @@ async function initializeMap() {
             mapData.nodes.map(n => [n.id, n])
         );
 
-        $("nodeStat").textContent = mapData.nodes.length;
-        $("edgeStat").textContent = mapData.edges.length;
+        const validSources = selectedSources.filter(id => nodeById.has(id));
+        if (validSources.length !== selectedSources.length) {
+            selectedSources = validSources;
+            updateSelection();
+        }
 
         background.onload = () => {
-            $("mapStatus").textContent = "🌱 마을 준비 완료!";
+            $("mapError").hidden = true;
             drawMap();
         };
 
         background.onerror = () => {
-            $("mapStatus").textContent = "지도 이미지 오류";
-            $("status").textContent =
-                "data/map_background.png 경로를 확인해 주세요.";
+            $("mapError").hidden = false;
+            $("mapError").textContent =
+                "지도 이미지를 불러오지 못했습니다. data/map_background.png 경로를 확인해 주세요.";
         };
 
         background.src = "/map-background";
 
     } catch (error) {
-        $("mapStatus").textContent = "지도 로딩 실패";
-        $("status").textContent = error.message;
+        $("mapError").hidden = false;
+        $("mapError").textContent =
+            `지도 로딩 실패: ${error.message}`;
     }
 }
 
@@ -164,21 +173,38 @@ function drawMap() {
     // 노드 표시
     for (const n of mapData.nodes) {
 
+        const isSelected = selectedSources.includes(n.id);
+        const isHovered = n.id === hoveredNodeId;
+        const isMeeting = Boolean(
+            animationData &&
+            phase === "done" &&
+            n.id === animationData.meeting_node
+        );
+
         let fill = "#7896d6";
         let radius = 6;
 
-        if (selectedSources.includes(n.id)) {
+        if (isSelected) {
             fill = "#55a76c";
             radius = 9;
         }
 
-        if (
-            animationData &&
-            phase === "done" &&
-            n.id === animationData.meeting_node
-        ) {
+        if (isMeeting) {
             fill = "#e66b61";
             radius = 13;
+        }
+
+        if (isHovered && !isMeeting) {
+            radius += 2;
+        }
+
+        if (isHovered || isSelected) {
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, radius + 5, 0, Math.PI * 2);
+            ctx.fillStyle = isHovered
+                ? "rgba(255, 248, 232, 0.72)"
+                : "rgba(85, 167, 108, 0.22)";
+            ctx.fill();
         }
 
         ctx.beginPath();
@@ -191,11 +217,11 @@ function drawMap() {
         ctx.fillStyle = fill;
         ctx.fill();
 
-        ctx.lineWidth = 2;
+        ctx.lineWidth = isHovered ? 2.5 : 2;
         ctx.strokeStyle = "#fff8e8";
         ctx.stroke();
 
-        ctx.font = "bold 12px Arial";
+        ctx.font = "600 12px 'Pretendard Variable', Pretendard, -apple-system, sans-serif";
         ctx.textAlign = "left";
         ctx.fillStyle = "#493b2d";
         ctx.fillText(n.id, n.x + 9, n.y - 9);
@@ -207,16 +233,16 @@ function drawMap() {
 // 3. 지도에서 노드 선택
 // ========================================
 
-canvas.addEventListener("click", event => {
+function findNearestNode(clientX, clientY) {
 
-    if (!mapData) return;
+    if (!mapData) return null;
 
     const rect = canvas.getBoundingClientRect();
 
-    const x = (event.clientX - rect.left)
+    const x = (clientX - rect.left)
         * canvas.width / rect.width;
 
-    const y = (event.clientY - rect.top)
+    const y = (clientY - rect.top)
         * canvas.height / rect.height;
 
     let nearest = null;
@@ -235,9 +261,46 @@ canvas.addEventListener("click", event => {
         }
     }
 
+    return nearest;
+}
+
+canvas.addEventListener("mousemove", event => {
+
+    const nearest = findNearestNode(
+        event.clientX,
+        event.clientY
+    );
+
+    const nextId = nearest ? nearest.id : null;
+
+    canvas.style.cursor = nearest ? "pointer" : "default";
+
+    if (nextId !== hoveredNodeId) {
+        hoveredNodeId = nextId;
+        drawMap();
+    }
+});
+
+canvas.addEventListener("mouseleave", () => {
+
+    canvas.style.cursor = "default";
+
+    if (hoveredNodeId !== null) {
+        hoveredNodeId = null;
+        drawMap();
+    }
+});
+
+canvas.addEventListener("click", event => {
+
+    if (!mapData) return;
+
+    const nearest = findNearestNode(
+        event.clientX,
+        event.clientY
+    );
+
     if (!nearest) {
-        $("status").textContent =
-            "노드 가까이를 클릭해 주세요.";
         return;
     }
 
@@ -265,16 +328,139 @@ canvas.addEventListener("click", event => {
 // 4. 출발지 선택 목록
 // ========================================
 
+function saveState() {
+    if (isRestoringState) return;
+
+    try {
+        const state = {
+            selectedSources,
+            algorithm: $("algorithm").value,
+            criterion: $("criterion").value,
+            animationSpeed: $("animationSpeed").value,
+            animationData,
+            lastRunMeta,
+            phase,
+            exploreStep,
+            routeStep,
+            currentView: $("resultView").hidden ? "setup" : "result"
+        };
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (_) {
+        // sessionStorage 사용 불가 시 무시
+    }
+}
+
+
+function setSelectValueIfValid(selectId, value) {
+    const select = $(selectId);
+    if (!select || typeof value !== "string") return;
+
+    const exists = Array.from(select.options).some(opt => opt.value === value);
+    if (!exists) return;
+
+    select.value = value;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+
+function restoreState() {
+    isRestoringState = true;
+
+    try {
+        const raw = sessionStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+
+        const saved = JSON.parse(raw);
+        if (!saved || typeof saved !== "object") return;
+
+        if (Array.isArray(saved.selectedSources)) {
+            selectedSources = saved.selectedSources
+                .filter(id => Number.isInteger(id))
+                .sort((a, b) => a - b);
+        }
+
+        setSelectValueIfValid("algorithm", saved.algorithm);
+        setSelectValueIfValid("criterion", saved.criterion);
+        setSelectValueIfValid("animationSpeed", saved.animationSpeed);
+
+        lastRunMeta = saved.lastRunMeta && typeof saved.lastRunMeta === "object"
+            ? saved.lastRunMeta
+            : null;
+
+        if (
+            saved.animationData &&
+            Array.isArray(saved.animationData.visit_orders) &&
+            Array.isArray(saved.animationData.paths) &&
+            saved.phase &&
+            saved.phase !== "idle"
+        ) {
+            animationData = saved.animationData;
+            phase = saved.phase;
+            exploreStep = Number.isFinite(saved.exploreStep) ? saved.exploreStep : 0;
+            routeStep = Number.isFinite(saved.routeStep) ? saved.routeStep : 0;
+
+            if (phase === "done") {
+                showResult(animationData);
+            } else {
+                $("animationPanel").hidden = false;
+                $("resultPanel").hidden = true;
+                $("miniReplayButton").hidden = true;
+                playing = false;
+                $("playButton").textContent = "▶ 재생";
+                updateAnimationUI();
+            }
+
+            showSidebarView(saved.currentView === "setup" ? "setup" : "result");
+        }
+    } catch (_) {
+        // 손상된 저장 상태는 무시
+    } finally {
+        isRestoringState = false;
+    }
+}
+
+
+function showSidebarView(view) {
+
+    const isResult = view === "result";
+
+    $("setupView").hidden = isResult;
+    $("resultView").hidden = !isResult;
+    $("setupResultBar").hidden = isResult || !animationData;
+    closeAllSelects();
+    saveState();
+}
+
+
+function canRunSearch() {
+
+    return (
+        selectedSources.length >= 2 &&
+        Boolean($("algorithm").value) &&
+        Boolean($("criterion").value)
+    );
+}
+
+
+function updateRunButton() {
+
+    $("runButton").disabled = !canRunSearch();
+}
+
+
 function updateSelection() {
 
+    const ready = selectedSources.length >= 2;
+
     $("selectedCount").textContent =
-        `선택된 출발지 ${selectedSources.length}개`;
+        `${selectedSources.length}개`;
 
-    $("selectedStat").textContent =
-        selectedSources.length;
+    $("selectionSummaryCard").classList.toggle("is-ready", ready);
 
-    $("runButton").disabled =
-        selectedSources.length < 2;
+    $("clearButton").hidden =
+        selectedSources.length === 0;
+
+    updateRunButton();
 
     const list = $("selectedList");
 
@@ -304,10 +490,7 @@ function updateSelection() {
         list.append(button);
     });
 
-    $("status").textContent =
-        selectedSources.length < 2
-            ? "최소 2개의 출발지를 선택해 주세요."
-            : `${selectedSources.length}개의 출발지가 선택되었어요.`;
+    saveState();
 }
 
 
@@ -333,15 +516,51 @@ function clearSources() {
 }
 
 
+function resetAllSettings() {
+
+    selectedSources = [];
+    $("algorithm").value = "";
+    $("criterion").value = "";
+    $("algorithm").dispatchEvent(new Event("change", { bubbles: true }));
+    $("criterion").dispatchEvent(new Event("change", { bubbles: true }));
+
+    resetVisuals();
+    updateSelection();
+    drawMap();
+}
+
+
 function resetVisuals() {
 
     stopTimer();
 
     animationData = null;
+    lastRunMeta = null;
     phase = "idle";
 
     $("animationPanel").hidden = true;
     $("resultPanel").hidden = true;
+    $("miniReplayButton").hidden = true;
+    $("setupResultBar").hidden = true;
+    showSidebarView("setup");
+}
+
+
+function showResultMessage(message) {
+
+    showSidebarView("result");
+    $("animationPanel").hidden = true;
+    $("miniReplayButton").hidden = true;
+    $("resultPanel").hidden = false;
+
+    const box = $("resultContent");
+    box.replaceChildren();
+
+    const emptyCard = document.createElement("div");
+    emptyCard.className = "result-empty-card";
+    emptyCard.textContent = message;
+
+    box.append(emptyCard);
 }
 
 
@@ -351,14 +570,16 @@ function resetVisuals() {
 
 async function findMeetingPoint() {
 
-    if (selectedSources.length < 2) return;
+    if (!canRunSearch()) return;
 
     stopTimer();
 
     $("runButton").disabled = true;
-    $("runButton").textContent = "🌱 계산 중...";
+    $("runButton").textContent = "계산 중...";
 
     try {
+
+        const requestStarted = performance.now();
 
         const response = await fetch(
             "/api/meeting-point",
@@ -386,12 +607,9 @@ async function findMeetingPoint() {
         }
 
         if (!data.success) {
-
-            $("resultPanel").hidden = false;
-
-            $("resultContent").textContent =
-                data.message || "공통 만남 지점이 없습니다.";
-
+            showResultMessage(
+                data.message || "공통 만남 지점이 없습니다."
+            );
             return;
         }
 
@@ -404,20 +622,30 @@ async function findMeetingPoint() {
             );
         }
 
+        if (!Number.isFinite(data.search_seconds)) {
+            data.search_seconds = (performance.now() - requestStarted) / 1000;
+        }
+
+        const selectedCriterionOpt = $("criterion").selectedOptions[0];
+        lastRunMeta = {
+            algorithm: $("algorithm").value.toUpperCase(),
+            criterionText: selectedCriterionOpt
+                ? selectedCriterionOpt.textContent
+                : ""
+        };
+
         startVisualization(data);
 
     } catch (error) {
 
-        $("status").textContent =
-            "오류: " + error.message;
+        showResultMessage("오류: " + error.message);
 
     } finally {
 
-        $("runButton").disabled =
-            selectedSources.length < 2;
+        updateRunButton();
 
         $("runButton").textContent =
-            "🌷 최적 만남 지점 찾기";
+            "최적 만남 지점 찾기";
     }
 }
 
@@ -436,8 +664,10 @@ function startVisualization(data) {
     exploreStep = 0;
     routeStep = 0;
 
+    showSidebarView("result");
     $("animationPanel").hidden = false;
     $("resultPanel").hidden = true;
+    $("miniReplayButton").hidden = true;
 
     playing = true;
 
@@ -448,6 +678,7 @@ function startVisualization(data) {
     drawMap();
 
     startTimer();
+    saveState();
 }
 
 
@@ -549,6 +780,7 @@ function advanceStep() {
 
     updateAnimationUI();
     drawMap();
+    saveState();
 }
 
 
@@ -575,7 +807,7 @@ function updateAnimationUI() {
         percent = 70 * exploreStep /
             Math.max(1, maxExplore);
 
-        label = "🌱 노드 탐색 중";
+        label = "노드 탐색 중";
 
         detail =
             `탐색 단계 ${exploreStep} / ${maxExplore}`;
@@ -585,7 +817,7 @@ function updateAnimationUI() {
         percent = 70 + 30 * routeStep /
             Math.max(1, maxRoute - 1);
 
-        label = "🌼 최종 경로 표시 중";
+        label = "최종 경로 표시 중";
 
         detail =
             `Node ${animationData.meeting_node}까지 경로를 그리고 있어요.`;
@@ -593,7 +825,7 @@ function updateAnimationUI() {
     } else {
 
         percent = 100;
-        label = "✨ 탐색 완료!";
+        label = "탐색 완료!";
 
         detail =
             `Node ${animationData.meeting_node}에서 만났어요!`;
@@ -637,87 +869,365 @@ function replay() {
 
 function showResult(data) {
 
+    showSidebarView("result");
+    $("animationPanel").hidden = true;
+    $("miniReplayButton").hidden = false;
     $("resultPanel").hidden = false;
 
     const box = $("resultContent");
-
     box.replaceChildren();
 
-    const card = document.createElement("div");
+    const hero = document.createElement("div");
+    hero.className = "result-hero";
 
-    card.className = "meeting-card";
-
-    const title = document.createElement("div");
-
-    title.textContent =
-        "🌸 우리들의 만남 장소 🌸";
+    const label = document.createElement("div");
+    label.className = "result-hero-label";
+    label.textContent = "찾은 만남 장소";
 
     const node = document.createElement("div");
+    node.className = "result-hero-node";
+    node.textContent = `Node ${data.meeting_node}`;
 
-    node.className = "big";
+    const meta = document.createElement("span");
+    meta.className = "result-meta-pill";
+    const selectedCriterionOpt = $("criterion").selectedOptions[0];
+    const algorithmText = lastRunMeta
+        ? lastRunMeta.algorithm
+        : $("algorithm").value.toUpperCase();
+    const criterionText = lastRunMeta
+        ? lastRunMeta.criterionText
+        : (selectedCriterionOpt ? selectedCriterionOpt.textContent : "");
+    meta.textContent = `${algorithmText} · ${criterionText}`;
 
-    node.textContent =
-        `Node ${data.meeting_node}`;
+    hero.append(label, node, meta);
+    box.append(hero);
 
-    card.append(title, node);
+    const metrics = document.createElement("div");
+    metrics.className = "result-metrics";
 
-    box.append(card);
+    const metricItems = [
+        { label: "총 이동 비용", value: data.total_cost },
+        { label: "최대 개인 비용", value: data.max_cost }
+    ];
 
-    const info = document.createElement("div");
+    metricItems.forEach(entry => {
+        const card = document.createElement("div");
+        card.className = "metric-card";
 
-    info.className = "result-item";
+        const mLabel = document.createElement("div");
+        mLabel.className = "metric-label";
+        mLabel.textContent = entry.label;
 
-    info.textContent =
-        `${$("algorithm").value.toUpperCase()} | ${
-            $("criterion").value === "min_sum"
-                ? "총 이동 비용 최소화"
-                : "최대 개인 이동 비용 최소화"
-        }`;
+        const mValue = document.createElement("div");
+        mValue.className = "metric-value";
+        mValue.textContent = String(entry.value);
 
-    box.append(info);
-
-    data.costs.forEach((cost, i) => {
-
-        const item = document.createElement("div");
-
-        item.className = "result-item";
-
-        const name = document.createElement("strong");
-
-        name.style.color =
-            colors[i % colors.length];
-
-        name.textContent =
-            `🌷 참가자 ${i + 1}`;
-
-        const path = document.createElement("div");
-
-        path.textContent =
-            `경로: ${data.paths[i].join(" → ")}`;
-
-        const costLine = document.createElement("div");
-
-        costLine.textContent =
-            `이동 비용: ${cost}`;
-
-        item.append(name, path, costLine);
-
-        box.append(item);
+        card.append(mLabel, mValue);
+        metrics.append(card);
     });
 
-    const summary = document.createElement("div");
+    box.append(metrics);
 
-    summary.className = "result-summary";
+    if (Number.isFinite(data.search_seconds)) {
+        const searchTime = document.createElement("div");
+        searchTime.className = "search-time-card";
+        searchTime.textContent =
+            `경로 탐색 계산 시간: ${(data.search_seconds * 1000).toFixed(3)} ms`;
+        box.append(searchTime);
+    }
 
-    summary.textContent =
-        `🌻 총 이동 비용: ${data.total_cost} | 최대 개인 이동 비용: ${data.max_cost}`;
+    const heading = document.createElement("div");
+    heading.className = "participants-heading";
+    heading.textContent = `참가자별 경로 (${data.costs.length}명)`;
+    box.append(heading);
 
-    box.append(summary);
+    const list = document.createElement("div");
+    list.className = "participants-list";
+
+    data.costs.forEach((cost, i) => {
+        const card = document.createElement("div");
+        card.className = "participant-card";
+
+        const head = document.createElement("div");
+        head.className = "participant-head";
+
+        const name = document.createElement("span");
+        name.className = "participant-name";
+
+        const dot = document.createElement("i");
+        dot.className = "participant-dot";
+        dot.style.background = colors[i % colors.length];
+
+        const nameText = document.createTextNode(`참가자 ${i + 1}`);
+        name.append(dot, nameText);
+
+        const costBadge = document.createElement("span");
+        costBadge.className = "cost-badge";
+        costBadge.textContent = `비용 ${cost}`;
+
+        head.append(name, costBadge);
+
+        const path = document.createElement("div");
+        path.className = "participant-path";
+        path.textContent = data.paths[i].join(" → ");
+
+        card.append(head, path);
+        list.append(card);
+    });
+
+    box.append(list);
 }
 
 
 // ========================================
-// 12. 버튼 이벤트 연결
+// 12. 커스텀 테마 드롭다운
+// ========================================
+
+const customSelectRegistry = [];
+
+function closeAllSelects(exceptWrapper = null) {
+    for (const entry of customSelectRegistry) {
+        if (entry.wrapper !== exceptWrapper) {
+            entry.close(false);
+        }
+    }
+}
+
+function enhanceSelect(select) {
+    if (!select || select.dataset.customized === "true") return;
+    select.dataset.customized = "true";
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "custom-select";
+
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "select-trigger";
+    trigger.setAttribute("aria-haspopup", "listbox");
+    trigger.setAttribute("aria-expanded", "false");
+
+    const labelEl = document.querySelector(`label[for="${select.id}"]`);
+    if (labelEl) {
+        if (!labelEl.id) {
+            labelEl.id = `${select.id}Label`;
+        }
+        trigger.setAttribute("aria-labelledby", labelEl.id);
+        labelEl.addEventListener("click", event => {
+            event.preventDefault();
+            trigger.focus();
+            if (wrapper.classList.contains("is-open")) {
+                close(true);
+            } else {
+                open();
+            }
+        });
+    }
+
+    const valueSpan = document.createElement("span");
+    valueSpan.className = "select-value";
+
+    const chevron = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    chevron.setAttribute("viewBox", "0 0 20 20");
+    chevron.setAttribute("aria-hidden", "true");
+    chevron.classList.add("select-chevron");
+
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", "M5.5 7.5L10 12.2L14.5 7.5");
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "currentColor");
+    path.setAttribute("stroke-width", "2.4");
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("stroke-linejoin", "round");
+    chevron.append(path);
+
+    trigger.append(valueSpan, chevron);
+
+    const menu = document.createElement("ul");
+    menu.className = "select-menu";
+    menu.setAttribute("role", "listbox");
+    if (labelEl) {
+        menu.setAttribute("aria-labelledby", labelEl.id);
+    }
+
+    const selectableOptions = Array.from(select.options).filter(
+        opt => !opt.disabled && !opt.hidden
+    );
+    const optionItems = [];
+    let highlightedIndex = 0;
+
+    function findSelectedMenuIndex() {
+        return selectableOptions.findIndex(opt => opt.value === select.value);
+    }
+
+    function syncFromSelect() {
+        const currentOption = select.options[select.selectedIndex];
+        const isPlaceholder = !select.value;
+
+        valueSpan.textContent = currentOption ? currentOption.textContent : "";
+        trigger.classList.toggle("is-placeholder", isPlaceholder);
+
+        optionItems.forEach((item, idx) => {
+            const selected =
+                !isPlaceholder && selectableOptions[idx].value === select.value;
+            item.classList.toggle("is-selected", selected);
+            item.setAttribute("aria-selected", selected ? "true" : "false");
+        });
+    }
+
+    function setHighlighted(index) {
+        if (!optionItems.length) return;
+        highlightedIndex = (index + optionItems.length) % optionItems.length;
+        optionItems.forEach((item, idx) => {
+            item.classList.toggle("is-highlighted", idx === highlightedIndex);
+        });
+    }
+
+    function chooseOption(index) {
+        const option = selectableOptions[index];
+        if (!option) return;
+
+        const changed = select.value !== option.value;
+        select.value = option.value;
+        highlightedIndex = index;
+        syncFromSelect();
+        close(true);
+
+        if (changed) {
+            select.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+    }
+
+    function open() {
+        closeAllSelects(wrapper);
+
+        const rect = wrapper.getBoundingClientRect();
+        const estimatedHeight = optionItems.length * 44 + 24;
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const spaceAbove = rect.top;
+
+        wrapper.classList.toggle(
+            "open-up",
+            spaceBelow < estimatedHeight && spaceAbove > spaceBelow
+        );
+
+        wrapper.classList.add("is-open");
+        trigger.setAttribute("aria-expanded", "true");
+
+        const currentIdx = findSelectedMenuIndex();
+        setHighlighted(currentIdx >= 0 ? currentIdx : 0);
+    }
+
+    function close(restoreFocus = false) {
+        if (!wrapper.classList.contains("is-open")) return;
+        wrapper.classList.remove("is-open", "open-up");
+        trigger.setAttribute("aria-expanded", "false");
+        optionItems.forEach(item => item.classList.remove("is-highlighted"));
+        if (restoreFocus) {
+            trigger.focus();
+        }
+    }
+
+    selectableOptions.forEach((opt, index) => {
+        const item = document.createElement("li");
+        item.className = "select-option";
+        item.setAttribute("role", "option");
+        item.dataset.value = opt.value;
+
+        const text = document.createElement("span");
+        text.textContent = opt.textContent;
+
+        const check = document.createElement("span");
+        check.className = "select-option-check";
+        check.setAttribute("aria-hidden", "true");
+        check.textContent = "✓";
+
+        item.append(text, check);
+
+        item.addEventListener("mouseenter", () => {
+            setHighlighted(index);
+        });
+
+        item.addEventListener("click", event => {
+            event.stopPropagation();
+            chooseOption(index);
+        });
+
+        optionItems.push(item);
+        menu.append(item);
+    });
+
+    trigger.addEventListener("click", event => {
+        event.stopPropagation();
+        if (wrapper.classList.contains("is-open")) {
+            close(false);
+        } else {
+            open();
+        }
+    });
+
+    trigger.addEventListener("keydown", event => {
+        const isOpen = wrapper.classList.contains("is-open");
+
+        if (event.key === "ArrowDown") {
+            event.preventDefault();
+            if (!isOpen) {
+                open();
+            } else {
+                setHighlighted(highlightedIndex + 1);
+            }
+        } else if (event.key === "ArrowUp") {
+            event.preventDefault();
+            if (!isOpen) {
+                open();
+            } else {
+                setHighlighted(highlightedIndex - 1);
+            }
+        } else if (event.key === "Home" && isOpen) {
+            event.preventDefault();
+            setHighlighted(0);
+        } else if (event.key === "End" && isOpen) {
+            event.preventDefault();
+            setHighlighted(optionItems.length - 1);
+        } else if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            if (!isOpen) {
+                open();
+            } else {
+                chooseOption(highlightedIndex);
+            }
+        } else if (event.key === "Escape" && isOpen) {
+            event.preventDefault();
+            close(true);
+        } else if (event.key === "Tab" && isOpen) {
+            close(false);
+        }
+    });
+
+    select.classList.add("native-select-hidden");
+    select.tabIndex = -1;
+    select.setAttribute("aria-hidden", "true");
+    select.parentNode.insertBefore(wrapper, select);
+    wrapper.append(select, trigger, menu);
+
+    select.addEventListener("change", syncFromSelect);
+    syncFromSelect();
+
+    customSelectRegistry.push({ wrapper, close });
+}
+
+function initializeSelects() {
+    document.querySelectorAll("select").forEach(enhanceSelect);
+
+    document.addEventListener("click", event => {
+        if (!event.target.closest(".custom-select")) {
+            closeAllSelects();
+        }
+    });
+}
+
+
+// ========================================
+// 13. 버튼 이벤트 연결
 // ========================================
 
 $("runButton").addEventListener(
@@ -749,15 +1259,49 @@ $("replayButton").addEventListener(
     replay
 );
 
-$("animationSpeed").addEventListener(
-    "change",
-    changeSpeed
+$("miniReplayButton").addEventListener(
+    "click",
+    replay
 );
 
+$("viewSetupButton").addEventListener("click", () => {
+    showSidebarView("setup");
+});
+
+$("viewResultButton").addEventListener("click", () => {
+    if (animationData) {
+        showSidebarView("result");
+    }
+});
+
+$("resetSettingsButton").addEventListener(
+    "click",
+    resetAllSettings
+);
+
+$("animationSpeed").addEventListener("change", () => {
+    changeSpeed();
+    saveState();
+});
+
+$("algorithm").addEventListener("change", () => {
+    updateRunButton();
+    saveState();
+});
+
+$("criterion").addEventListener("change", () => {
+    updateRunButton();
+    saveState();
+});
+
+window.addEventListener("pagehide", saveState);
+
 
 // ========================================
-// 13. 초기 실행
+// 14. 초기 실행
 // ========================================
 
+initializeSelects();
+restoreState();
 updateSelection();
 initializeMap();
