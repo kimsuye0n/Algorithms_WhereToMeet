@@ -168,16 +168,25 @@ button, select {
 }
 
 .dot {
-    width: 11px;
-    height: 11px;
+    /* 범례의 노드 점 크기를 가로 15px로 고정한다. */
+    width: 15px;
+    /* 가로 크기와 같게 맞춰 정원 형태를 만든다. */
+    height: 15px;
+    /* 지도 노드처럼 밝은 테두리를 둘러 배경색과 구분한다. */
     border: 2px solid white;
+    /* 사각형의 모서리를 완전히 둥글게 만들어 점으로 표시한다. */
     border-radius: 50%;
+    /* 아래쪽에 옅은 그림자를 넣어 점이 살짝 떠 보이게 한다. */
     box-shadow: 0 1px 2px #999;
 }
 
-.normal { background: #7896d6; }
+/* 아직 선택하거나 탐색하지 않은 일반 노드를 흰색으로 표시한다. */
+.normal { background:  white; }
+/* 사용자가 선택한 출발 노드를 초록색으로 표시한다. */
 .source { background: #55a76c; }
+/* 알고리즘이 탐색한 노드를 주황색으로 표시한다. */
 .visited { background: #e9a24f; }
+/* 최종 만남 지점 노드를 붉은색으로 강조한다. */
 .meeting { background: #e66b61; }
 
 .line-swatch {
