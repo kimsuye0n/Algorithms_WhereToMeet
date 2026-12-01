@@ -357,6 +357,7 @@ async function findMeetingPoint() {
 
     $("runButton").disabled = true;
     $("runButton").textContent = "🌱 계산 중...";
+    $("status").textContent = "경로를 계산 중이에요.";
 
     try {
 
@@ -711,7 +712,12 @@ function showResult(data) {
 
     summary.textContent =
         `🌻 총 이동 비용: ${data.total_cost} | 최대 개인 이동 비용: ${data.max_cost}`;
-
+    if (Number.isFinite(data.search_seconds)) {
+        const searchTime = document.createElement("div");
+        searchTime.textContent =
+            `경로 탐색 계산 시간: ${data.search_seconds.toFixed(6)}초`;
+        summary.append(searchTime);
+    }
     box.append(summary);
 }
 

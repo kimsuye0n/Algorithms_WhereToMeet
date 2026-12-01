@@ -61,6 +61,21 @@ button, select {
     font-family: 'Jua', sans-serif;
 }
 
+.complexity-link {
+    flex-shrink: 0;
+    text-decoration: none;
+    box-shadow: 0 3px 0 var(--dark-green);
+}
+
+.complexity-link:hover {
+    background: #fff;
+}
+
+.complexity-link:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+}
+
 .container {
     max-width: 1500px;
     margin: 28px auto;
@@ -467,4 +482,11 @@ footer {
     .animation-buttons {
         flex-wrap: wrap;
     }
+}
+.header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
 }

@@ -8,10 +8,18 @@
 <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </head>
 <body>
-<header class="site-header"><div class="header-inner">
-  <div><div class="logo">🌿 Where To Meet?</div><div class="subtitle">A little village, a perfect meeting place.</div></div>
-  <div class="header-tag">✿ COZY VILLAGE ✿</div>
-</div></header>
+<header class="site-header">
+  <div class="header-inner">
+    <div>
+      <div class="logo">🌿 Where To Meet?</div>
+      <div class="subtitle">A little village, a perfect meeting place.</div>
+    </div>
+    <div class="header-actions">
+      <a class="header-tag complexity-link" href="{{ url_for('complexity') }}">시간 복잡도</a>
+      <div class="header-tag">✿ COZY VILLAGE ✿</div>
+    </div>
+  </div>
+</header>
 <main class="container">
 <section class="stats">
   <article class="stat-card"><div class="stat-label">🌱 VILLAGE NODES</div><div class="stat-value" id="nodeStat">--</div></article>
@@ -54,7 +62,7 @@
   <label class="section-label" for="criterion">⭐ 만남 장소 선정 기준</label>
   <select id="criterion"><option value="min_sum">총 이동 비용 최소화</option><option value="min_max">최대 개인 이동 비용 최소화</option></select>
   <button class="primary-btn" id="runButton" type="button" disabled>🌷 최적 만남 지점 찾기</button>
-  <p class="status" id="status">먼저 지도에서 출발지를 선택해 주세요.</p>
+  <p class="status" id="status" role="status">먼저 지도에서 출발지를 선택해 주세요.</p>
 </aside>
 </div>
 </main>
