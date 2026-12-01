@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Where To Meet? - Cozy Village</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='20261201') }}">
+<script src="{{ url_for('static', filename='js/app.js', v='20261201') }}" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -13,6 +13,9 @@
     <div>
       <div class="logo">Where To Meet?</div>
       <div class="subtitle">Find a perfect meeting place.</div>
+    </div>
+    <div class="header-actions">
+      <a class="header-tag complexity-link" href="{{ url_for('complexity') }}">시간 복잡도</a>
     </div>
   </div>
 </header>

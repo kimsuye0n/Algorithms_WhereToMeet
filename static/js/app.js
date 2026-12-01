@@ -12,6 +12,8 @@ const colors = [
     "#91a85e"
 ];
 
+const STORAGE_KEY = "whereToMeetState_v1";
+
 let mapData = null;
 let nodeById = new Map();
 let selectedSources = [];
@@ -25,6 +27,7 @@ let routeStep = 0;
 
 let timer = null;
 let playing = false;
+let isRestoringState = false;
 
 
 // ========================================
@@ -44,6 +47,12 @@ async function initializeMap() {
         nodeById = new Map(
             mapData.nodes.map(n => [n.id, n])
         );
+
+        const validSources = selectedSources.filter(id => nodeById.has(id));
+        if (validSources.length !== selectedSources.length) {
+            selectedSources = validSources;
+            updateSelection();
+        }
 
         background.onload = () => {
             $("mapError").hidden = true;
@@ -319,6 +328,98 @@ canvas.addEventListener("click", event => {
 // 4. 출발지 선택 목록
 // ========================================
 
+function saveState() {
+    if (isRestoringState) return;
+
+    try {
+        const state = {
+            selectedSources,
+            algorithm: $("algorithm").value,
+            criterion: $("criterion").value,
+            animationSpeed: $("animationSpeed").value,
+            animationData,
+            lastRunMeta,
+            phase,
+            exploreStep,
+            routeStep,
+            currentView: $("resultView").hidden ? "setup" : "result"
+        };
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (_) {
+        // sessionStorage 사용 불가 시 무시
+    }
+}
+
+
+function setSelectValueIfValid(selectId, value) {
+    const select = $(selectId);
+    if (!select || typeof value !== "string") return;
+
+    const exists = Array.from(select.options).some(opt => opt.value === value);
+    if (!exists) return;
+
+    select.value = value;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+
+function restoreState() {
+    isRestoringState = true;
+
+    try {
+        const raw = sessionStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+
+        const saved = JSON.parse(raw);
+        if (!saved || typeof saved !== "object") return;
+
+        if (Array.isArray(saved.selectedSources)) {
+            selectedSources = saved.selectedSources
+                .filter(id => Number.isInteger(id))
+                .sort((a, b) => a - b);
+        }
+
+        setSelectValueIfValid("algorithm", saved.algorithm);
+        setSelectValueIfValid("criterion", saved.criterion);
+        setSelectValueIfValid("animationSpeed", saved.animationSpeed);
+
+        lastRunMeta = saved.lastRunMeta && typeof saved.lastRunMeta === "object"
+            ? saved.lastRunMeta
+            : null;
+
+        if (
+            saved.animationData &&
+            Array.isArray(saved.animationData.visit_orders) &&
+            Array.isArray(saved.animationData.paths) &&
+            saved.phase &&
+            saved.phase !== "idle"
+        ) {
+            animationData = saved.animationData;
+            phase = saved.phase;
+            exploreStep = Number.isFinite(saved.exploreStep) ? saved.exploreStep : 0;
+            routeStep = Number.isFinite(saved.routeStep) ? saved.routeStep : 0;
+
+            if (phase === "done") {
+                showResult(animationData);
+            } else {
+                $("animationPanel").hidden = false;
+                $("resultPanel").hidden = true;
+                $("miniReplayButton").hidden = true;
+                playing = false;
+                $("playButton").textContent = "▶ 재생";
+                updateAnimationUI();
+            }
+
+            showSidebarView(saved.currentView === "setup" ? "setup" : "result");
+        }
+    } catch (_) {
+        // 손상된 저장 상태는 무시
+    } finally {
+        isRestoringState = false;
+    }
+}
+
+
 function showSidebarView(view) {
 
     const isResult = view === "result";
@@ -327,6 +428,7 @@ function showSidebarView(view) {
     $("resultView").hidden = !isResult;
     $("setupResultBar").hidden = isResult || !animationData;
     closeAllSelects();
+    saveState();
 }
 
 
@@ -387,6 +489,8 @@ function updateSelection() {
 
         list.append(button);
     });
+
+    saveState();
 }
 
 
@@ -475,6 +579,8 @@ async function findMeetingPoint() {
 
     try {
 
+        const requestStarted = performance.now();
+
         const response = await fetch(
             "/api/meeting-point",
             {
@@ -514,6 +620,10 @@ async function findMeetingPoint() {
             throw new Error(
                 "API 응답에 visit_orders 또는 paths가 없습니다."
             );
+        }
+
+        if (!Number.isFinite(data.search_seconds)) {
+            data.search_seconds = (performance.now() - requestStarted) / 1000;
         }
 
         const selectedCriterionOpt = $("criterion").selectedOptions[0];
@@ -568,6 +678,7 @@ function startVisualization(data) {
     drawMap();
 
     startTimer();
+    saveState();
 }
 
 
@@ -669,6 +780,7 @@ function advanceStep() {
 
     updateAnimationUI();
     drawMap();
+    saveState();
 }
 
 
@@ -815,6 +927,14 @@ function showResult(data) {
     });
 
     box.append(metrics);
+
+    if (Number.isFinite(data.search_seconds)) {
+        const searchTime = document.createElement("div");
+        searchTime.className = "search-time-card";
+        searchTime.textContent =
+            `경로 탐색 계산 시간: ${(data.search_seconds * 1000).toFixed(3)} ms`;
+        box.append(searchTime);
+    }
 
     const heading = document.createElement("div");
     heading.className = "participants-heading";
@@ -1159,20 +1279,22 @@ $("resetSettingsButton").addEventListener(
     resetAllSettings
 );
 
-$("animationSpeed").addEventListener(
-    "change",
-    changeSpeed
-);
+$("animationSpeed").addEventListener("change", () => {
+    changeSpeed();
+    saveState();
+});
 
-$("algorithm").addEventListener(
-    "change",
-    updateRunButton
-);
+$("algorithm").addEventListener("change", () => {
+    updateRunButton();
+    saveState();
+});
 
-$("criterion").addEventListener(
-    "change",
-    updateRunButton
-);
+$("criterion").addEventListener("change", () => {
+    updateRunButton();
+    saveState();
+});
+
+window.addEventListener("pagehide", saveState);
 
 
 // ========================================
@@ -1180,5 +1302,6 @@ $("criterion").addEventListener(
 // ========================================
 
 initializeSelects();
+restoreState();
 updateSelection();
 initializeMap();
