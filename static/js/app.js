@@ -715,7 +715,7 @@ function showResult(data) {
     if (Number.isFinite(data.search_seconds)) {
         const searchTime = document.createElement("div");
         searchTime.textContent =
-            `경로 탐색 계산 시간: ${data.search_seconds.toFixed(6)}초`;
+        `경로 탐색 계산 시간: ${(data.search_seconds * 1000).toFixed(3)} ms`;
         summary.append(searchTime);
     }
     box.append(summary);
