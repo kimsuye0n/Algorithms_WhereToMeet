@@ -1,11 +1,13 @@
 import json
 import os
+from time import perf_counter
 
 from data.map_loader import load_graph
 
 from flask import Flask, request, jsonify, render_template
 from flask import send_from_directory
 
+from algorithms.benchmark import measure_bfs
 from algorithms.meeting_point import find_meeting_point
 
 app = Flask(__name__)
@@ -16,6 +18,11 @@ app = Flask(__name__)
 @app.route("/")
 def home():
     return render_template("index.html")
+
+
+@app.route("/complexity")
+def complexity():
+    return render_template("complexity.html", results=measure_bfs())
 
 
 @app.route("/api/meeting-point", methods=["POST"])
@@ -60,20 +67,25 @@ def meeting_point():
         }), 400
 
     try:
+        started = perf_counter()
         meeting_node, paths, costs, visit_orders = find_meeting_point(
             graph, sources, algorithm, criterion
         )
+
+        search_seconds = perf_counter() - started
 
         if meeting_node is None:
             return jsonify({
                 "success": False,
                 "meeting_node": None,
+                "search_seconds": search_seconds,
                 "message": "No reachable meeting point"
             }), 200
 
         return jsonify({
             "success": True,
             "meeting_node": meeting_node,
+            "search_seconds": search_seconds,
             "paths": paths,
             "costs": costs,
             "visit_orders": visit_orders,
