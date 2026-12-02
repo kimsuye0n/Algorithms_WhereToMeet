@@ -1,382 +1,1209 @@
 # Where To Meet?
 
-Optimal Meeting Point Finder Using BFS and Dijkstra Algorithm
+**Optimal Meeting Point Search Using Graph-Based Algorithms**
 
-## 1. Development Environment
+## Table of Contents
 
-| 항목 | 내용 |
-| --- | --- |
-| 자료구조 및 알고리즘 | Python |
-| Frontend | HTML, CSS, JavaScript |
+1. Project Overview
+2. Installation and Usage
+3. Project Structure
+4. System Architecture
+5. Data Modeling
+6. Data Structures
+7. Algorithms
+8. Time Complexity Analysis
+9. Performance Evaluation
+10. Testing and Edge Cases
+11. Limitations and Future Improvements
+
+## 1. Project Overview
+
+Where To Meet? is a graph-based application designed to determine an optimal meeting point for multiple participants with different starting locations.
+
+The map is modeled as a weighted undirected graph, where vertices represent traversable locations and edges represent connections between them. BFS and Dijkstra's algorithm are used to calculate shortest paths from each starting location.
+
+The primary objective of this project is to implement fundamental data structures and graph algorithms from scratch and demonstrate their practical applications in a multi-source optimization problem.
+
+### Key Objectives
+
+- Implement Graph, Linked List, Queue, and Min Heap without relying on built-in equivalents for core operations.
+- Represent spatial data using a weighted undirected graph.
+- Implement and compare BFS and Dijkstra's algorithm.
+- Determine optimal meeting points using different optimization criteria.
+- Analyze the time and space complexity of core operations.
+- Evaluate algorithm performance and handle edge cases.
+- Visualize node traversal and shortest paths.
+
+## 2. Installation and Usage
+
+### 2.1. Development Environment
+
+| Category | Technology |
+|---|---|
+| Programming Language | Python |
 | Backend | Flask |
-| 데이터 교환 형식 | JSON |
-| 함수 및 변수명 | snake_case (Python) |
-| 클래스명 | PascalCase |
-| 노드 ID | 0부터 시작하는 연속적인 정수 |
-| 이동 비용 | 양의 정수 |
+| Frontend | HTML, CSS, JavaScript |
+| Visualization | HTML Canvas API |
+| Data Format | JSON |
+| Production Server | Gunicorn |
 
-## 2. Project Structure
+### 2.2. Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/kimsuye0n/Algorithms_WhereToMeet.git
+cd Algorithms_WhereToMeet
+```
+
+Install the required dependencies:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### 2.3. Running the Application
+
+```bash
+python app.py
+```
+
+On Windows, the following command can also be used:
+
+```bash
+py app.py
+```
+
+Open the following URLs in a web browser:
+
+- Main Application: http://127.0.0.1:5000
+- Complexity Analysis: http://127.0.0.1:5000/complexity
+
+### 2.4. Usage
+
+1. Select two or more starting nodes on the map.
+2. Select BFS or Dijkstra's algorithm.
+3. Select Min Sum or Min Max as the optimization criterion.
+4. Execute the algorithm.
+5. Observe the traversal process, optimal meeting point, and shortest paths.
+
+## 3. Project Structure
 
 ```text
-Where-To-Meet/
+Algorithms_WhereToMeet/
 ├── app.py
+├── requirements.txt
+├── README.md
+│
 ├── structures/
-│   ├── __init__.py
-│   ├── linked_list.py
 │   ├── graph.py
+│   ├── linked_list.py
 │   ├── queue.py
 │   └── min_heap.py
+│
 ├── algorithms/
 │   ├── __init__.py
 │   ├── bfs.py
 │   ├── dijkstra.py
-│   └── meeting_point.py
+│   ├── meeting_point.py
+│   └── benchmark.py
+│
 ├── data/
-│   └── map_data.json
+│   ├── map_data.json
+│   ├── map_background.png
+│   └── map_loader.py
+│
 ├── templates/
-│   └── index.html
+│   ├── index.html
+│   └── complexity.html
+│
 ├── static/
 │   ├── css/
-│   ├── js/
-│   └── images/
-│       └── map.png
-├── tests/
-└── README.md
+│   │   └── style.css
+│   └── js/
+│       └── app.js
+│
+└── tools/
+    ├── map_editor.html
+    └── README.md
 ```
 
-## 3. Map Data Format
+### Core Modules
 
-모든 자료구조, 알고리즘 및 UI는 동일한 지도 데이터 형식을 사용한다.
+| File | Responsibility |
+|---|---|
+| `graph.py` | Weighted undirected graph representation |
+| `linked_list.py` | Adjacency list storage |
+| `queue.py` | FIFO queue for BFS |
+| `min_heap.py` | Priority queue for Dijkstra |
+| `bfs.py` | Unweighted shortest path search |
+| `dijkstra.py` | Weighted shortest path search |
+| `meeting_point.py` | Meeting point optimization and path reconstruction |
+| `benchmark.py` | Algorithm execution time measurement |
+| `map_loader.py` | JSON-to-Graph conversion |
+| `map_editor.html` | Map data construction and editing |
 
-### `data/map_data.json`
+## 4. System Architecture
+
+The system separates map data representation, data structure implementation, algorithm execution, and result visualization.
+
+```mermaid
+flowchart TD
+    DATA[Map JSON Data] --> LOADER[Map Loader]
+    LOADER --> GRAPH[Graph]
+    LL[Linked List] --> GRAPH
+
+    USER[User Input] --> API[Flask API]
+    API --> MP[Meeting Point Selection]
+
+    GRAPH --> BFS[BFS]
+    GRAPH --> DIJ[Dijkstra]
+
+    QUEUE[Queue] --> BFS
+    HEAP[Min Heap] --> DIJ
+
+    MP --> BFS
+    MP --> DIJ
+
+    BFS --> RESULT[Shortest Path Results]
+    DIJ --> RESULT
+
+    RESULT --> OPT[Meeting Point Optimization]
+    OPT --> PATH[Path Reconstruction]
+    PATH --> VIS[Canvas Visualization]
+```
+
+### Processing Pipeline
+
+1. Load the map data from a JSON file.
+2. Construct an adjacency-list-based graph.
+3. Receive starting nodes and algorithm parameters.
+4. Execute the selected shortest path algorithm from each starting node.
+5. Evaluate feasible meeting point candidates.
+6. Select the optimal meeting point.
+7. Reconstruct individual shortest paths.
+8. Visualize traversal sequences and final paths.
+
+The core graph algorithms operate independently of the graphical interface. The frontend is primarily responsible for collecting user input and visualizing computational results.
+
+## 5. Data Modeling
+
+### 5.1. Graph Representation
+
+The map is represented as a weighted undirected graph:
+
+$$
+G=(V,E)
+$$
+
+where:
+
+- $V$ is the set of vertices.
+- $E$ is the set of undirected edges.
+- $w(u,v)$ is the positive integer weight associated with an edge.
+
+| Component | Definition |
+|---|---|
+| Vertex | A traversable location and potential meeting point |
+| Edge | A direct connection between two vertices |
+| Weight | The movement cost between connected vertices |
+| Path | A sequence of connected vertices |
+
+### Map Statistics
+
+| Property | Value |
+|---|---:|
+| Number of Vertices | 86 |
+| Number of Undirected Edges | 98 |
+| Number of Adjacency Entries | 196 |
+| Vertex IDs | 0–85 |
+| Edge Weight Range | 16–218 |
+
+Each undirected edge is stored once in the JSON file and represented twice in the internal adjacency lists.
+
+### 5.2. Map Data Construction
+
+A standalone map editor was implemented to construct graph data directly from a background image.
+
+```mermaid
+flowchart LR
+    A[Map Image] --> B[Vertex Placement]
+    B --> C[Edge Connection]
+    C --> D[Weight Calculation]
+    D --> E[JSON Export]
+    E --> F[Graph Construction]
+```
+
+The editor supports:
+
+- Vertex placement using pixel coordinates.
+- Automatic assignment of sequential vertex IDs.
+- Edge creation between selected vertices.
+- Automatic edge weight calculation.
+- Prevention of duplicate edges and self-loops.
+- JSON import and export.
+
+For detailed instructions, see the [Map Editor Guide](tools/README.md).
+
+### 5.3. JSON Data Format
+
+Map data is stored in `data/map_data.json`.
+
+Example:
 
 ```json
 {
     "nodes": [
-        {"id": 0, "x": 100, "y": 200},
-        {"id": 1, "x": 150, "y": 200},
-        {"id": 2, "x": 150, "y": 300}
+        {"id": 0, "x": 329, "y": 280},
+        {"id": 1, "x": 330, "y": 167},
+        {"id": 2, "x": 548, "y": 158}
     ],
     "edges": [
-        {"from": 0, "to": 1, "weight": 50},
-        {"from": 1, "to": 2, "weight": 100}
+        {"from": 0, "to": 1, "weight": 113},
+        {"from": 2, "to": 1, "weight": 218}
     ]
 }
 ```
 
 | Field | Description |
-| --- | --- |
-| `id` | 노드의 고유 번호 |
-| `x`, `y` | 원본 지도 이미지 기준 픽셀 좌표 |
-| `from`, `to` | 간선으로 연결된 두 노드의 ID |
-| `weight` | 간선의 이동 비용 |
+|---|---|
+| `id` | Sequential integer vertex identifier |
+| `x`, `y` | Pixel coordinates on the map |
+| `from`, `to` | Endpoints of an undirected edge |
+| `weight` | Positive integer movement cost |
 
-### Data Rules
+Sequential vertex IDs allow vertices to be accessed directly through array indices rather than hash-based lookup structures.
 
-- 노드 ID는 0부터 시작하는 연속적인 정수를 사용한다.
-- 좌표는 원본 이미지의 왼쪽 상단을 원점으로 한다.
-- 간선의 가중치는 양의 정수로 설정한다.
-- 무방향 그래프이므로 JSON에는 각 간선을 한 번만 기록한다.
-- Graph 객체 생성 시 간선을 양방향으로 저장한다.
+### 5.4. Edge Weight Calculation
 
-## 4. Data Structure Interfaces
+Edge weights are calculated using the rounded Euclidean distance between two connected vertices.
 
-자료구조 구현 시 아래 클래스명, 메서드명, 매개변수 및 반환값을 준수한다.
+$$
+w(u,v)=\max\left(
+1,
+\operatorname{round}\left(
+\sqrt{(x_u-x_v)^2+(y_u-y_v)^2}
+\right)
+\right)
+$$
 
-### 4.1. Linked List
+The minimum weight is set to 1 to ensure that all edges have positive weights.
 
-- File: `structures/linked_list.py`
-- Class: `LinkedList`
-- Purpose: 인접 노드 및 이동 비용 저장
+For example, consider two vertices:
 
-| Method / Attribute | Description | Return |
-| --- | --- | --- |
-| `LinkedList()` | 연결 리스트 생성 | LinkedList |
-| `append(node_id, weight)` | 인접 노드 추가 | None |
-| `head` | 첫 번째 연결 리스트 노드 | ListNode 또는 None |
+- Vertex 0: (329, 280)
+- Vertex 1: (330, 167)
 
-#### ListNode
+$$
+w(0,1)=\operatorname{round}
+\left(\sqrt{(329-330)^2+(280-167)^2}\right)
+=113
+$$
 
-```python
-class ListNode:
-    def __init__(self, node_id, weight):
-        self.node_id = node_id
-        self.weight = weight
-        self.next = None
-```
+Weights represent pixel-based movement costs rather than physical distances.
 
-### 4.2. Graph
+BFS treats every edge as having a cost of 1, whereas Dijkstra uses the stored edge weights.
 
-- File: `structures/graph.py`
-- Class: `Graph`
-- Purpose: Linked List 기반 가중치 무방향 그래프 구현
+### 5.5. Graph Construction
 
-| Method / Attribute | Description | Return |
-| --- | --- | --- |
-| `Graph(num_nodes)` | 그래프 생성 | Graph |
-| `add_edge(u, v, weight)` | 양방향 간선 추가 | None |
-| `get_neighbors(node_id)` | 인접 연결 리스트의 첫 번째 원소 조회 | ListNode 또는 None |
-| `num_nodes` | 전체 노드 수 | int |
-
-#### Usage
+The `load_graph()` function in `data/map_loader.py` converts JSON data into a Graph object.
 
 ```python
-graph = Graph(3)
+graph = Graph(len(data["nodes"]))
 
-graph.add_edge(0, 1, 50)
-graph.add_edge(1, 2, 100)
+for edge in data["edges"]:
+    graph.add_edge(
+        edge["from"],
+        edge["to"],
+        edge["weight"]
+    )
 ```
 
-#### Neighbor Traversal
+Vertex coordinates are used for visualization and weight calculation. The internal Graph object stores only vertex connectivity and edge weights.
+
+This separation allows the shortest path algorithms to operate independently of spatial coordinates.
+
+## 6. Data Structures
+
+All four core data structures are implemented from scratch.
+
+| Data Structure | Internal Representation | Purpose |
+|---|---|---|
+| Graph | Array-based adjacency lists | Map connectivity |
+| Linked List | Singly linked nodes | Neighbor and weight storage |
+| Queue | Linked-list-based FIFO queue | BFS traversal |
+| Min Heap | Array-based binary heap | Dijkstra priority management |
+
+### 6.1. Graph
+
+**File:** `structures/graph.py`
+
+**Class:** `Graph`
+
+The Graph class represents a weighted undirected graph using adjacency lists.
+
+Each vertex corresponds to an index in an array of LinkedList objects.
+
+```text
+Vertex       Adjacency List
+
+  0     ──► (1, 113) ──► ...
+
+  1     ──► (0, 113) ──► (2, 218) ──► ...
+
+  2     ──► (1, 218) ──► (3, 83)  ──► ...
+```
+
+Each adjacency entry contains the neighboring vertex ID and its edge weight.
+
+When an undirected edge is added, both endpoints are updated.
 
 ```python
-current = graph.get_neighbors(node_id)
-
-while current is not None:
-    neighbor = current.node_id
-    weight = current.weight
-
-    # 탐색 로직
-
-    current = current.next
+self.adj_list[u].append(v, weight)
+self.adj_list[v].append(u, weight)
 ```
 
-### 4.3. Queue
+#### Design Rationale
 
-- File: `structures/queue.py`
-- Class: `Queue`
-- Purpose: BFS의 FIFO 탐색 순서 관리
+An adjacency matrix requires O(V²) space regardless of the number of edges. An adjacency list requires O(V + E) space and allows traversal of existing neighbors without examining unrelated vertices.
 
-| Method | Description | Return |
-| --- | --- | --- |
-| `Queue()` | 큐 생성 | Queue |
-| `enqueue(node_id)` | 노드 삽입 | None |
-| `dequeue()` | 가장 먼저 삽입된 노드 제거 | int |
-| `is_empty()` | 큐가 비어 있는지 확인 | bool |
+Since the map contains relatively few edges compared with the maximum possible number of edges, an adjacency list is more space-efficient.
 
-빈 Queue에서 `dequeue()` 호출 시 `IndexError`를 발생시킨다.
+#### Core Operations
 
-### 4.4. Min Heap
+| Operation | Description | Time Complexity |
+|---|---|---|
+| Initialization | Create an adjacency list for each vertex | O(V) |
+| `add_edge()` | Insert an undirected weighted edge | O(1) |
+| `get_neighbors()` | Access the first adjacency entry | O(1) |
+| Neighbor traversal | Traverse all neighbors of a vertex | O(deg(v)) |
 
-- File: `structures/min_heap.py`
-- Class: `MinHeap`
-- Purpose: Dijkstra의 탐색 우선순위 관리
+**Space Complexity:** O(V + E)
 
-| Method | Description | Return |
-| --- | --- | --- |
-| `MinHeap(num_nodes)` | 최소 힙 생성 | MinHeap |
-| `insert(node_id, distance)` | 노드 및 거리 삽입 | None |
-| `extract_min()` | 거리가 가장 짧은 원소 제거 | (node_id, distance) |
-| `decrease_key(node_id, distance)` | 기존 노드의 거리 감소 | None |
-| `contains(node_id)` | 힙 내 노드 존재 여부 확인 | bool |
-| `is_empty()` | 힙이 비어 있는지 확인 | bool |
+### 6.2. Linked List
 
-빈 Min Heap에서 `extract_min()` 호출 시 `IndexError`를 발생시킨다.
+**File:** `structures/linked_list.py`
 
-## 5. Algorithm Interfaces
+**Classes:** `ListNode`, `LinkedList`
 
-### 5.1. BFS & Dijkstra
+A singly linked list is used to store adjacency entries for each graph vertex.
 
-BFS와 Dijkstra는 동일한 입력 및 반환 형식을 사용한다.
+Each ListNode contains:
 
-- BFS: `algorithms/bfs.py`
-- Dijkstra: `algorithms/dijkstra.py`
-
-```python
-def bfs(graph, source):
-    # BFS implementation
-    return distances, previous, visit_order
+```text
+ListNode
+├── node_id
+├── weight
+└── next
 ```
 
-```python
-def dijkstra(graph, source):
-    # Dijkstra implementation
-    return distances, previous, visit_order
+The LinkedList maintains both `head` and `tail` references.
+
+```text
+head                              tail
+  │                                 │
+  ▼                                 ▼
+[ID, Weight, Next] ──► [ID, Weight, Next] ──► None
 ```
 
-#### Parameters
+#### Design Rationale
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `graph` | Graph | 탐색 대상 그래프 |
-| `source` | int | 시작 노드 ID |
+Maintaining a tail reference allows new adjacency entries to be appended without traversing the entire list.
 
-#### Return Values
+As a result, edge insertion can be performed in constant time, and the number of neighbors does not need to be predetermined.
 
-| Variable | Type | Description |
-| --- | --- | --- |
-| `distances` | list | 각 노드까지의 최단 이동 비용 |
-| `previous` | list | 최단 경로상 이전 노드 ID |
-| `visit_order` | list | 노드 탐색 순서 |
+#### Core Operations
 
-#### Return Example
+| Operation | Description | Time Complexity |
+|---|---|---|
+| Initialization | Create an empty list | O(1) |
+| `append()` | Add a new entry at the tail | O(1) |
+| Sequential traversal | Visit all entries | O(n) |
 
-```python
-distances = [0, 2, 5, 7, float('inf')]
-previous = [-1, 0, 1, 2, -1]
-visit_order = [0, 1, 2, 3]
+**Space Complexity:** O(n)
+
+### 6.3. Queue
+
+**File:** `structures/queue.py`
+
+**Class:** `Queue`
+
+A linked-list-based Queue is implemented to manage BFS traversal.
+
+The Queue follows the FIFO (First In, First Out) principle. Elements are inserted at the rear and removed from the front.
+
+```text
+Dequeue                                  Enqueue
+   ◄── [Front] ──► [Node] ──► [Rear] ◄──
 ```
 
-- `distances`와 `previous`의 인덱스는 노드 ID에 대응한다.
-- `previous`는 최단 경로 복원에 사용한다.
-- `visit_order`는 탐색 과정 애니메이션에 사용한다.
-- Dijkstra는 최단 거리가 확정된 순서대로 `visit_order`를 기록한다.
+The Queue maintains `front` and `rear` references, allowing insertion and removal without shifting existing elements.
 
-### 5.2. Optimal Meeting Point
+#### Design Rationale
 
-- File: `algorithms/meeting_point.py`
-- Function: `find_meeting_point()`
+BFS must process vertices in the order in which they are discovered.
 
-```python
-def find_meeting_point(graph, sources, algorithm, criterion):
-    # Meeting point search implementation
-    return meeting_node, paths, costs, visit_orders
+A FIFO Queue ensures that vertices at the current traversal depth are processed before vertices at the next depth.
+
+#### Core Operations
+
+| Operation | Description | Time Complexity |
+|---|---|---|
+| `enqueue()` | Insert an element at the rear | O(1) |
+| `dequeue()` | Remove an element from the front | O(1) |
+| `is_empty()` | Check whether the queue is empty | O(1) |
+
+**Space Complexity:** O(n)
+
+### 6.4. Min Heap
+
+**File:** `structures/min_heap.py`
+
+**Class:** `MinHeap`
+
+An array-based binary Min Heap is implemented as the priority queue for Dijkstra's algorithm.
+
+Each heap entry contains a vertex ID and its accumulated distance.
+
+The heap maintains the following property:
+
+$$
+key(parent(i)) \leq key(i)
+$$
+
+Example:
+
+```text
+              (3, 2)
+             /      \
+         (2, 8)    (0, 10)
+         /    \
+     (1, 12)  (4, 15)
 ```
 
-#### Parameters
+Each pair represents `(node_id, distance)`.
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `graph` | Graph | 탐색 대상 그래프 |
-| `sources` | list | 출발 노드 ID 목록 |
-| `algorithm` | str | `"bfs"` 또는 `"dijkstra"` |
-| `criterion` | str | `"min_sum"` 또는 `"min_max"` |
+The minimum-distance vertex is always located at the root.
 
-#### Return Values
+#### Array Representation
 
-| Variable | Type | Description |
-| --- | --- | --- |
-| `meeting_node` | int 또는 None | 최적 만남 장소의 노드 ID |
-| `paths` | list | 시작점별 최단 경로 |
-| `costs` | list | 시작점별 최단 이동 비용 |
-| `visit_orders` | list | 시작점별 탐색 순서 |
+A binary heap can be represented using an array without explicit tree pointers.
 
-`paths`, `costs`, `visit_orders`의 순서는 `sources`의 순서와 동일하게 유지한다.
+For an element at index i:
 
-#### Optimization Criteria
+- Parent: `(i - 1) // 2`
+- Left child: `2 * i + 1`
+- Right child: `2 * i + 2`
 
-- `min_sum`: 모든 시작점에서 만남 장소까지의 이동 비용 합을 최소화한다.
-- `min_max`: 시작점별 이동 비용 중 최댓값을 최소화한다.
+#### Position Array
 
-## 6. Common Algorithm Rules
+A separate `position` array stores the current heap index of each vertex.
 
-| Case | Rule |
-| --- | --- |
-| BFS 이동 비용 | 모든 간선의 가중치를 1로 간주 |
-| Dijkstra 이동 비용 | 지도 데이터의 가중치 사용 |
-| 시작 노드의 거리 | `0` |
-| 도달 불가능한 노드의 거리 | `float('inf')` |
-| 이전 노드가 없는 경우 | `-1` |
-| 최적 만남 장소가 여러 개인 경우 | 노드 ID가 가장 작은 장소 선택 |
-| 공통으로 도달 가능한 장소가 없는 경우 | `meeting_node = None` |
-| 만남 장소 후보 | 모든 시작점에서 도달 가능한 노드 |
-| 시작점 자체가 최적의 만남 장소인 경우 | 허용 |
-
-## 7. API Specification
-
-### Find Meeting Point
-
-```http
-POST /api/meeting-point
-Content-Type: application/json
+```text
+position[node_id] = heap_index
 ```
 
-#### Request
+This allows the heap to locate a specific vertex in O(1) time.
 
-```json
-{
-    "sources": [0, 5, 12, 20],
-    "algorithm": "dijkstra",
-    "criterion": "min_sum"
-}
+Whenever two heap entries are swapped, their corresponding positions are updated.
+
+Without the position array, locating an arbitrary vertex could require an O(n) linear search before performing a decrease-key operation.
+
+#### Heap Maintenance
+
+**Sift Up**
+
+Moves an element toward the root until the minimum heap property is restored.
+
+Used during insertion and distance reduction.
+
+**Sift Down**
+
+Moves an element toward its children until the minimum heap property is restored.
+
+Used after removing the root.
+
+#### Core Operations
+
+| Operation | Description | Time Complexity |
+|---|---|---|
+| `insert()` | Insert a vertex and its distance | O(log n), amortized |
+| `extract_min()` | Remove the minimum-distance vertex | O(log n) |
+| `decrease_key()` | Reduce the distance of an existing vertex | O(log n) |
+| `contains()` | Check whether a vertex exists in the heap | O(1) |
+| `is_empty()` | Check whether the heap is empty | O(1) |
+
+**Space Complexity:** O(V)
+
+#### Design Rationale
+
+Dijkstra repeatedly selects the vertex with the smallest accumulated distance.
+
+A linear search requires O(V) time for each minimum selection. The binary Min Heap reduces this operation to O(log V) while supporting efficient distance updates.
+
+The custom position array further eliminates the need for linear searches during decrease-key operations.
+
+## 7. Algorithms
+
+### 7.1. Breadth-First Search (BFS)
+
+**File:** `algorithms/bfs.py`
+
+BFS explores a graph level by level, starting from a given source vertex.
+
+It calculates shortest paths in terms of the number of traversed edges by treating every edge as having a uniform cost of 1.
+
+#### Algorithm Process
+
+1. Initialize all distances to infinity.
+2. Set the source distance to 0.
+3. Insert the source into the Queue.
+4. Remove the front vertex from the Queue.
+5. Examine its adjacent vertices.
+6. Update the distance and predecessor of each undiscovered vertex.
+7. Insert newly discovered vertices into the Queue.
+8. Repeat until the Queue is empty.
+
+#### Pseudocode
+
+```text
+BFS(G, source):
+
+    initialize distance and previous arrays
+    initialize an empty Queue
+
+    distance[source] = 0
+    Queue.enqueue(source)
+
+    while Queue is not empty:
+
+        u = Queue.dequeue()
+
+        for each neighbor v of u:
+
+            if v has not been discovered:
+
+                distance[v] = distance[u] + 1
+                previous[v] = u
+                Queue.enqueue(v)
+
+    return distance, previous, visit_order
 ```
 
-#### Success Response
+#### Complexity
 
-```json
-{
-    "success": true,
-    "meeting_node": 7,
-    "paths": [
-        [0, 3, 7],
-        [5, 7],
-        [12, 9, 7],
-        [20, 15, 7]
-    ],
-    "costs": [50, 20, 70, 60],
-    "visit_orders": [
-        [0, 1, 3, 7],
-        [5, 4, 7],
-        [12, 9, 7],
-        [20, 15, 7]
-    ],
-    "total_cost": 200,
-    "max_cost": 70
-}
+Each reachable vertex is discovered at most once, and each adjacency entry is examined once during traversal.
+
+- Time Complexity: O(V + E)
+- Auxiliary Space Complexity: O(V)
+
+### 7.2. Dijkstra's Algorithm
+
+**File:** `algorithms/dijkstra.py`
+
+Dijkstra's algorithm calculates the minimum accumulated cost from a source vertex to every reachable vertex in a graph with nonnegative edge weights.
+
+The algorithm uses the custom Min Heap to prioritize vertices according to their current shortest known distances.
+
+#### Edge Relaxation
+
+For an edge connecting u and v:
+
+$$
+d_{\mathrm{new}}(v)=d(u)+w(u,v)
+$$
+
+If the newly calculated distance is smaller than the current distance, the distance and predecessor are updated.
+
+$$
+d(v)=\min(d(v),d(u)+w(u,v))
+$$
+
+#### Algorithm Process
+
+1. Initialize all distances to infinity.
+2. Set the source distance to 0.
+3. Insert the source into the Min Heap.
+4. Extract the vertex with the smallest accumulated distance.
+5. Examine its adjacent vertices.
+6. Perform edge relaxation.
+7. Insert newly discovered vertices or update existing heap entries using decrease-key.
+8. Repeat until the Min Heap is empty.
+
+#### Pseudocode
+
+```text
+DIJKSTRA(G, source):
+
+    initialize distance and previous arrays
+    initialize an empty MinHeap
+
+    distance[source] = 0
+    MinHeap.insert(source, 0)
+
+    while MinHeap is not empty:
+
+        u, cost = MinHeap.extract_min()
+
+        for each neighbor v of u:
+
+            new_cost = distance[u] + weight(u, v)
+
+            if new_cost < distance[v]:
+
+                distance[v] = new_cost
+                previous[v] = u
+
+                if MinHeap.contains(v):
+                    MinHeap.decrease_key(v, new_cost)
+                else:
+                    MinHeap.insert(v, new_cost)
+
+    return distance, previous, visit_order
 ```
 
-#### Response Fields
+#### Complexity
 
-| Field | Description |
-| --- | --- |
-| `success` | 만남 장소 탐색 성공 여부 |
-| `meeting_node` | 최적 만남 장소의 노드 ID |
-| `paths` | 시작점별 최단 경로 |
-| `costs` | 시작점별 최단 이동 비용 |
-| `visit_orders` | 시작점별 탐색 순서 |
-| `total_cost` | 전체 이동 비용의 합 |
-| `max_cost` | 개인별 이동 비용의 최댓값 |
+Each vertex can be extracted from the heap at most once under standard Dijkstra execution with positive edge weights.
 
-#### Failure Response
+Each successful edge relaxation may require an insertion or decrease-key operation.
 
-모든 시작점에서 공통으로 도달 가능한 장소가 없는 경우:
+- Time Complexity: O((V + E) log V)
+- Auxiliary Space Complexity: O(V)
 
-```json
-{
-    "success": false,
-    "meeting_node": null,
-    "message": "No reachable meeting point."
-}
+### 7.3. Algorithm Comparison
+
+| Property | BFS | Dijkstra |
+|---|---|---|
+| Core Data Structure | Queue | Min Heap |
+| Edge Cost | Uniform | Nonnegative weighted |
+| Selection Principle | FIFO | Minimum accumulated cost |
+| Optimization Objective | Minimum number of edges | Minimum total edge weight |
+| Time Complexity | O(V + E) | O((V + E) log V) |
+| Auxiliary Space | O(V) | O(V) |
+
+Consider the following graph:
+
+```text
+       10
+   A ────── C
+   │        │
+  2│        │2
+   │        │
+   B ────── D
+        2
 ```
 
-## 8. Implementation Rules
+For a path from A to C:
 
-### From Scratch
+| Algorithm | Selected Path | Number of Edges | Total Weight |
+|---|---|---:|---:|
+| BFS | A → C | 1 | 10 |
+| Dijkstra | A → B → D → C | 3 | 6 |
 
-- [ ] Linked List 직접 구현
-- [ ] Graph 직접 구현
-- [ ] Queue 직접 구현
-- [ ] Min Heap 직접 구현
-- [ ] BFS 직접 구현
-- [ ] Dijkstra 직접 구현
-- [ ] Linear Search 직접 구현
+BFS minimizes the number of edges, while Dijkstra minimizes the sum of edge weights. Therefore, the algorithms may produce different shortest paths even when applied to the same graph.
 
-### Restrictions
+### 7.4. Optimal Meeting Point Selection
 
-- 핵심 알고리즘 및 자료구조에서 `heapq`, `sort()`,
-  `sorted()`, 내장 `dict`, `set`을 사용하지 않는다.
-- 외부 라이브러리는 입출력, 시각화 및 웹 UI 용도로만 사용한다.
-- JSON 입출력 및 Flask 응답 처리는 핵심 알고리즘과 분리한다.
+**File:** `algorithms/meeting_point.py`
 
-### Testing & Complexity
+The meeting point problem extends single-source shortest path search to multiple starting vertices.
 
-- 각 자료구조 및 알고리즘에 대한 단위 테스트를 작성한다.
-- 최소 하나 이상의 Edge Case를 검증한다.
-- 핵심 연산별 Big-O 시간 복잡도를 기록한다.
-- 입력 크기에 따른 실행 시간 변화를 측정한다.
+Let:
 
-## 9. Test Cases
+- k be the number of participants.
+- $S=\{s_1,s_2,\ldots,s_k\}$ be the set of starting vertices.
+- $d(s_i,v)$ be the shortest path cost from participant i to vertex v.
+- C be the set of vertices reachable from every starting vertex.
 
-| Test Case | Description |
-| --- | --- |
-| Uniform Travel Costs | BFS를 활용한 최적의 만남 장소 탐색 |
-| Varying Travel Costs | Dijkstra를 활용한 최적의 만남 장소 탐색 |
-| Disconnected Road Networks | 공통으로 도달 가능한 만남 장소가 없는 경우 처리 |
-| Small vs. Large Road Networks | 도로망 크기에 따른 실행 시간 비교 |
+The feasible candidate set is defined as:
 
-## 10. Collaboration Rules
+$$
+C=\{v\in V\mid d(s_i,v)<\infty,\ \forall i\}
+$$
 
-- 클래스명, 메서드명, 매개변수 및 반환 형식을 준수한다.
-- 공통 인터페이스 변경 시 팀원들과 사전에 합의한다.
-- 담당 기능의 단위 테스트를 작성한 후 코드를 병합한다.
-- 인터페이스 변경 사항은 README에 반영한다.
+Each starting vertex is processed independently using BFS or Dijkstra.
+
+The resulting distance arrays are then used to evaluate every feasible meeting point candidate.
+
+#### Min Sum Criterion
+
+Min Sum minimizes the total movement cost across all participants.
+
+$$
+v^*=\arg\min_{v\in C}
+\sum_{i=1}^{k}d(s_i,v)
+$$
+
+This criterion prioritizes overall movement efficiency.
+
+#### Min Max Criterion
+
+Min Max minimizes the largest individual movement cost.
+
+$$
+v^*=\arg\min_{v\in C}
+\max_{1\leq i\leq k}d(s_i,v)
+$$
+
+This criterion reduces the worst individual travel burden.
+
+#### Criterion Comparison
+
+Consider three participants and two feasible meeting point candidates.
+
+| Candidate | Participant 1 | Participant 2 | Participant 3 | Sum | Max |
+|---|---:|---:|---:|---:|---:|
+| A | 1 | 2 | 9 | 12 | 9 |
+| B | 4 | 4 | 5 | 13 | 5 |
+
+- Min Sum selects Candidate A because its total cost is smaller.
+- Min Max selects Candidate B because its maximum individual cost is smaller.
+
+The optimal meeting point depends on the selected optimization objective.
+
+### 7.5. Candidate Evaluation
+
+After calculating shortest paths from all starting vertices, the algorithm evaluates candidate vertices through linear traversal.
+
+```text
+MEETING_POINT(G, sources, algorithm, criterion):
+
+    distance_arrays = []
+    previous_arrays = []
+
+    for each source in sources:
+
+        run the selected shortest path algorithm
+
+        store distances and predecessors
+
+    best_node = None
+    best_score = infinity
+
+    for each vertex v in G:
+
+        collect distances from all sources to v
+
+        if any distance is infinity:
+            continue
+
+        if criterion is MIN_SUM:
+            score = sum of distances
+
+        else if criterion is MIN_MAX:
+            score = maximum distance
+
+        if score < best_score:
+
+            best_node = v
+            best_score = score
+
+    reconstruct paths to best_node
+
+    return results
+```
+
+If multiple candidates have the same score, the candidate with the smallest vertex ID is retained through sequential traversal.
+
+If no candidate is reachable from every starting vertex, the algorithm reports that no feasible meeting point exists.
+
+### 7.6. Path Reconstruction
+
+Both BFS and Dijkstra maintain a `previous` array.
+
+Each entry stores the predecessor of a vertex along its shortest path from the source.
+
+```text
+previous[1] = 0
+previous[2] = 1
+previous[3] = 2
+```
+
+Starting from the selected meeting vertex, the algorithm follows predecessor references until the source is reached.
+
+```text
+Backward traversal: 3 → 2 → 1 → 0
+
+Reconstructed path: 0 → 1 → 2 → 3
+```
+
+Path reconstruction requires O(L) time, where L is the number of vertices in the reconstructed path.
+
+### 7.7. Algorithm Outputs
+
+| Output | Description |
+|---|---|
+| `meeting_node` | Selected optimal meeting vertex |
+| `paths` | Reconstructed paths from all starting vertices |
+| `costs` | Individual shortest path costs |
+| `visit_orders` | Vertex traversal sequences |
+| `total_cost` | Sum of individual costs |
+| `max_cost` | Maximum individual cost |
+| `search_seconds` | Measured search computation time |
+
+## 8. Time Complexity Analysis
+
+### 8.1. Notation
+
+| Symbol | Definition |
+|---|---|
+| V | Number of vertices |
+| E | Number of undirected edges |
+| k | Number of participants |
+| n | Number of elements in a data structure |
+| deg(v) | Degree of vertex v |
+| L | Number of vertices in a reconstructed path |
+
+### 8.2. Data Structure Complexity
+
+| Data Structure | Operation | Time Complexity |
+|---|---|---|
+| Graph | Initialization | O(V) |
+| Graph | Edge insertion | O(1) |
+| Graph | Neighbor list access | O(1) |
+| Graph | Neighbor traversal | O(deg(v)) |
+| Linked List | Append | O(1) |
+| Linked List | Traversal | O(n) |
+| Queue | Enqueue | O(1) |
+| Queue | Dequeue | O(1) |
+| Min Heap | Insert | O(log n), amortized |
+| Min Heap | Extract minimum | O(log n) |
+| Min Heap | Decrease key | O(log n) |
+| Min Heap | Membership check | O(1) |
+
+### 8.3. Algorithm Complexity
+
+| Algorithm | Time Complexity | Auxiliary Space |
+|---|---|---|
+| Graph Construction | O(V + E) | O(V + E) |
+| BFS | O(V + E) | O(V) |
+| Dijkstra | O((V + E) log V) | O(V) |
+| Candidate Evaluation | O(kV) | O(1) for scalar aggregation |
+| Path Reconstruction | O(L) | O(L) |
+
+The candidate evaluation space complexity excludes stored distance arrays. If a temporary collection of participant distances is constructed for each candidate, O(k) additional space is required.
+
+### 8.4. Overall Meeting Point Search
+
+For k participants, the selected shortest path algorithm is executed k times.
+
+#### BFS-Based Search
+
+Shortest path computation:
+
+$$
+O(k(V+E))
+$$
+
+Candidate evaluation:
+
+$$
+O(kV)
+$$
+
+Path reconstruction:
+
+$$
+O(kV)
+$$
+
+Overall search complexity:
+
+$$
+O(k(V+E))
+$$
+
+#### Dijkstra-Based Search
+
+Shortest path computation:
+
+$$
+O(k(V+E)\log V)
+$$
+
+Candidate evaluation and path reconstruction:
+
+$$
+O(kV)
+$$
+
+Overall search complexity:
+
+$$
+O(k(V+E)\log V)
+$$
+
+These bounds describe the computational search process after graph construction. Graph loading adds O(V + E) time.
+
+### 8.5. Overall Space Complexity
+
+The adjacency-list-based graph requires:
+
+$$
+O(V+E)
+$$
+
+Distance arrays, predecessor arrays, and traversal results for k participants require:
+
+$$
+O(kV)
+$$
+
+Therefore, the overall space complexity, including graph storage and search results, is:
+
+$$
+O(V+E+kV)
+$$
+
+## 9. Performance Evaluation
+
+### 9.1. Objective
+
+The performance evaluation examines how algorithm execution time changes as the input graph size increases.
+
+The experiment focuses on the relationship between theoretical time complexity and empirical execution time.
+
+### 9.2. Benchmark Configuration
+
+**File:** `algorithms/benchmark.py`
+
+The existing benchmark evaluates BFS on path graphs of different sizes.
+
+A path graph containing V vertices has:
+
+$$
+E=V-1
+$$
+
+Substituting this relationship into the theoretical BFS complexity gives:
+
+$$
+O(V+E)=O(V)
+$$
+
+Therefore, BFS execution time is expected to increase approximately linearly with the number of vertices in this experiment.
+
+### 9.3. Evaluation Metrics
+
+| Metric | Description |
+|---|---|
+| Number of Vertices | Input graph size |
+| Number of Edges | Graph connectivity size |
+| Execution Time | Measured BFS computation time |
+| Growth Trend | Relationship between graph size and execution time |
+
+### 9.4. Running the Benchmark
+
+Start the application:
+
+```bash
+python app.py
+```
+
+Navigate to:
+
+```text
+http://127.0.0.1:5000/complexity
+```
+
+The complexity page provides the implemented benchmark results and theoretical complexity information.
+
+### 9.5. Result Interpretation
+
+For path graphs, the number of edges increases proportionally with the number of vertices. Consequently, the expected BFS growth rate is linear.
+
+Measured execution times may vary due to:
+
+- Hardware performance
+- Python interpreter overhead
+- Memory allocation
+- Operating system scheduling
+- Background processes
+
+The benchmark evaluates empirical BFS performance under a specific graph topology. It does not independently establish performance for every graph structure or verify the empirical complexity of Dijkstra.
+
+## 10. Testing and Edge Cases
+
+### 10.1. Testing Objectives
+
+Testing should verify both data structure invariants and algorithm correctness.
+
+The primary objectives are:
+
+- Verify correct insertion and removal operations.
+- Validate adjacency relationships in undirected graphs.
+- Verify FIFO ordering in Queue operations.
+- Verify the minimum heap property after heap updates.
+- Validate shortest path distances and reconstructed paths.
+- Verify meeting point selection under different criteria.
+- Handle disconnected graphs and invalid inputs.
+
+### 10.2. Data Structure Test Cases
+
+| Data Structure | Test Case | Expected Result |
+|---|---|---|
+| Graph | Add an undirected edge | Both adjacency lists are updated |
+| Linked List | Append to an empty list | Head and tail reference the new entry |
+| Linked List | Append multiple entries | Entries retain insertion order |
+| Queue | Enqueue and dequeue multiple elements | Elements are removed in FIFO order |
+| Queue | Dequeue from an empty queue | Underflow is handled |
+| Min Heap | Insert multiple elements | Minimum-distance entry becomes the root |
+| Min Heap | Extract the minimum element | Heap property is maintained |
+| Min Heap | Decrease an existing key | Entry moves to its correct position |
+| Min Heap | Swap heap entries | Position array remains consistent |
+| Min Heap | Extract from an empty heap | Underflow is handled |
+
+### 10.3. Algorithm Test Cases
+
+#### Test Case 1: Uniform Edge Weights
+
+```text
+0 ── 1 ── 2 ── 3
+```
+
+All edges have a weight of 1.
+
+Starting vertex: 0
+
+Expected distances:
+
+```text
+BFS:      [0, 1, 2, 3]
+Dijkstra: [0, 1, 2, 3]
+```
+
+Both algorithms should return equivalent shortest path costs.
+
+#### Test Case 2: Nonuniform Edge Weights
+
+```text
+       10
+   0 ────── 2
+   │        │
+  2│        │2
+   │        │
+   1 ────── 3
+        2
+```
+
+Starting vertex: 0
+
+Target vertex: 2
+
+Expected results:
+
+| Algorithm | Path | Algorithm Cost |
+|---|---|---:|
+| BFS | 0 → 2 | 1 |
+| Dijkstra | 0 → 1 → 3 → 2 | 6 |
+
+This test demonstrates the difference between minimizing edge count and minimizing accumulated weight.
+
+#### Test Case 3: Disconnected Graph
+
+```text
+0 ── 1 ── 2      3
+```
+
+Starting vertices: 0 and 3
+
+Vertex 3 is isolated.
+
+Expected result:
+
+```text
+No feasible meeting point.
+```
+
+A valid meeting point must be reachable from every participant.
+
+#### Test Case 4: Starting Vertex as Meeting Point
+
+```text
+0 ── 1 ── 2
+```
+
+Starting vertices: 0, 1, and 2
+
+Assuming uniform edge weights:
+
+```text
+Meeting point: 1
+Individual costs: [1, 0, 1]
+Total cost: 2
+Maximum cost: 1
+```
+
+A participant whose starting vertex is selected as the meeting point has a movement cost of 0.
+
+#### Test Case 5: Equal Candidate Scores
+
+```text
+0 ── 1
+```
+
+Starting vertices: 0 and 1
+
+Edge weight: 1
+
+Both vertices have identical Min Sum and Min Max scores.
+
+Expected result:
+
+```text
+Meeting point: 0
+```
+
+The smaller vertex ID is retained when candidate scores are equal.
+
+### 10.4. Edge Case Handling
+
+| Edge Case | Expected Behavior |
+|---|---|
+| Disconnected starting vertices | Report no feasible meeting point |
+| Isolated vertex | Preserve infinite distances to unreachable vertices |
+| Insufficient starting vertices | Reject the search request |
+| Invalid vertex ID | Reject invalid input |
+| Equal candidate scores | Retain the smallest vertex ID |
+| Source equals meeting point | Return a zero-cost path |
+| Empty Queue | Handle underflow |
+| Empty Min Heap | Handle underflow |
+
+### 10.5. Test Verification Status
+
+The test cases above define expected behavior based on the implemented data structures and algorithms.
+
+They should be executed against the final implementation before submission. Expected results are not presented as measured or verified test results.
+
+A separate automated unit test suite should be included to ensure reproducibility.
+
+## 11. Limitations and Future Improvements
+
+### 11.1. Current Limitations
+
+- Edge weights are based on pixel distances rather than real-world travel distances or travel times.
+- Vertex IDs are required to be sequential integers because the internal data structures use array-based indexing.
+- The entire shortest path search is executed independently for each participant.
+- The graph is reconstructed from JSON for each meeting point search request.
+- The current benchmark primarily evaluates BFS on path graphs.
+- Map editor coordinates and application Canvas coordinates must remain consistent.
+
+### 11.2. Future Improvements
+
+- Extend performance comparisons to both BFS and Dijkstra.
+- Evaluate algorithms on sparse, dense, and disconnected graphs.
+- Introduce additional graph topologies for benchmarking.
+- Compare adjacency lists with adjacency matrices.
+- Investigate alternative priority queue implementations.
+- Explore optimization strategies for repeated shortest path queries.
+- Expand automated unit tests and boundary condition tests.
+- Support dynamic edge weights and graph modifications.
+
+## Conclusion
+
+This project demonstrates how fundamental data structures can be combined with graph algorithms to solve a multi-source meeting point optimization problem.
+
+The adjacency-list-based Graph provides a space-efficient representation of sparse map data. The custom Linked List supports constant-time adjacency insertion, the FIFO Queue enables BFS traversal, and the binary Min Heap supports efficient minimum-distance selection and distance updates in Dijkstra's algorithm.
+
+By combining shortest path computation with Min Sum and Min Max optimization criteria, the project illustrates the relationship between data structure design, algorithm selection, computational complexity, and practical optimization objectives.
