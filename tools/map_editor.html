@@ -64,40 +64,40 @@
 <body>
 
     <h1>Where To Meet? - Map Editor</h1>
-    <p>지도 위에 노드를 추가하고 간선을 연결하세요.</p>
+    <p>Add nodes to the map and connect them with edges.</p>
 
     <div class="toolbar">
         <button onclick="document.getElementById('imageInput').click()">
-            이미지 불러오기
+            Load Image
         </button>
 
         <button id="nodeButton" class="active"
                 onclick="changeMode('node')">
-            노드 추가
+            Add Nodes
         </button>
 
         <button id="edgeButton" onclick="changeMode('edge')">
-            간선 연결
+            Connect Edges
         </button>
 
-        <button onclick="undo()">실행 취소</button>
-        <button onclick="reset()">초기화</button>
+        <button onclick="undo()">Undo</button>
+        <button onclick="reset()">Reset</button>
 
         <button onclick="document.getElementById('jsonInput').click()">
-            JSON 불러오기
+            Load JSON
         </button>
 
-        <button onclick="exportJSON()">JSON 저장</button>
+        <button onclick="exportJSON()">Save JSON</button>
     </div>
 
     <input type="file" id="imageInput" accept="image/*" hidden>
     <input type="file" id="jsonInput" accept=".json" hidden>
 
-    <p id="status">지도 이미지를 불러오세요.</p>
+    <p id="status">Load a map image.</p>
 
     <canvas id="canvas" width="800" height="500"></canvas>
 
-    <p id="info">노드: 0개 | 간선: 0개</p>
+    <p id="info">Nodes: 0 | Edges: 0</p>
 
     <script>
         const canvas = document.getElementById("canvas");
@@ -115,7 +115,7 @@
 
 
         // ========================================
-        // 1. 지도 이미지 불러오기
+        // 1. Load the map image
         // ========================================
 
         document.getElementById("imageInput")
@@ -126,7 +126,7 @@
                 if (!file) return;
 
                 if (nodes.length > 0) {
-                    if (!confirm("이미지를 변경하면 기존 작업이 초기화됩니다.")) {
+                    if (!confirm("Changing the image will reset the current work.")) {
                         event.target.value = "";
                         return;
                     }
@@ -153,7 +153,7 @@
                 };
 
                 newImage.onerror = function () {
-                    alert("이미지를 불러올 수 없습니다.");
+                    alert("Could not load the image.");
                     URL.revokeObjectURL(url);
                 };
 
@@ -163,7 +163,7 @@
 
 
         // ========================================
-        // 2. 지도 및 그래프 그리기
+        // 2. Draw the map and graph
         // ========================================
 
         function draw() {
@@ -173,10 +173,10 @@
 
             ctx.drawImage(image, 0, 0);
 
-            // 화면 크기에 따른 노드 및 간선 크기 조절
+            // Scale nodes and edges based on the screen size
             const scale = canvas.width / canvas.clientWidth;
 
-            // 간선 그리기
+            // Draw edges
             for (const edge of edges) {
                 const a = nodes[edge.from];
                 const b = nodes[edge.to];
@@ -189,7 +189,7 @@
                 ctx.lineWidth = 3 * scale;
                 ctx.stroke();
 
-                // 간선 중앙에 가중치 표시
+                // Display the weight at the center of the edge
                 const midX = (a.x + b.x) / 2;
                 const midY = (a.y + b.y) / 2;
 
@@ -204,7 +204,7 @@
                 ctx.fillText(edge.weight, midX, midY - 6 * scale);
             }
 
-            // 노드 그리기
+            // Draw nodes
             for (const node of nodes) {
                 ctx.beginPath();
 
@@ -225,7 +225,7 @@
                 ctx.lineWidth = 1.5 * scale;
                 ctx.stroke();
 
-                // 노드 ID 표시
+                // Display the node ID
                 ctx.fillStyle = "white";
                 ctx.font = `${10 * scale}px Arial`;
                 ctx.textAlign = "center";
@@ -241,7 +241,7 @@
 
 
         // ========================================
-        // 3. 편집 모드 변경
+        // 3. Change editing mode
         // ========================================
 
         function changeMode(newMode) {
@@ -256,27 +256,27 @@
 
             document.getElementById("status").textContent =
                 mode === "node"
-                    ? "노드 추가 모드: 지도 위를 클릭하세요."
-                    : "간선 연결 모드: 연결할 노드 두 개를 선택하세요.";
+                    ? "Node mode: Click on the map."
+                    : "Edge mode: Select two nodes to connect.";
 
             draw();
         }
 
 
         // ========================================
-        // 4. 지도 클릭 처리
+        // 4. Handle map clicks
         // ========================================
 
         canvas.addEventListener("click", function (event) {
 
             if (!imageLoaded) {
-                alert("먼저 지도 이미지를 불러오세요.");
+                alert("Load a map image first.");
                 return;
             }
 
             const rect = canvas.getBoundingClientRect();
 
-            // 화면 좌표를 원본 이미지 좌표로 변환
+            // Convert screen coordinates to original image coordinates
             const x = Math.min(canvas.width - 1, Math.max(0,
                 Math.round(
                     (event.clientX - rect.left)
@@ -291,7 +291,7 @@
                 )
             ));
 
-            // 노드 추가 모드
+            // Node-addition mode
             if (mode === "node") {
 
                 if (findNode(x, y) !== null) return;
@@ -305,7 +305,7 @@
                 });
             }
 
-            // 간선 연결 모드
+            // Edge-connection mode
             else if (mode === "edge") {
 
                 const node = findNode(x, y);
@@ -331,7 +331,7 @@
 
 
         // ========================================
-        // 5. 클릭한 위치 주변의 노드 찾기
+        // 5. Find a node near the clicked position
         // ========================================
 
         function findNode(x, y) {
@@ -358,15 +358,15 @@
 
 
         // ========================================
-        // 6. 간선 추가 및 가중치 계산
+        // 6. Add an edge and calculate its weight
         // ========================================
 
         function addEdge(from, to) {
 
-            // 자기 자신과 연결 방지
+            // Prevent connecting a node to itself
             if (from === to) return;
 
-            // 중복 간선 방지
+            // Prevent duplicate edges
             for (const edge of edges) {
                 if (
                     (edge.from === from && edge.to === to) ||
@@ -379,7 +379,7 @@
             const a = nodes[from];
             const b = nodes[to];
 
-            // 유클리드 거리 기반 가중치 계산
+            // Calculate weight using Euclidean distance
             const weight = Math.max(
                 1,
                 Math.round(
@@ -398,7 +398,7 @@
 
 
         // ========================================
-        // 7. 작업 기록 및 실행 취소
+        // 7. Record work and undo
         // ========================================
 
         function saveHistory() {
@@ -423,12 +423,12 @@
 
 
         // ========================================
-        // 8. 초기화
+        // 8. Reset
         // ========================================
 
         function reset() {
 
-            if (!confirm("모든 노드와 간선을 삭제하시겠습니까?")) {
+            if (!confirm("Delete all nodes and edges?")) {
                 return;
             }
 
@@ -443,13 +443,13 @@
 
 
         // ========================================
-        // 9. JSON 파일 저장
+        // 9. Save JSON
         // ========================================
 
         function exportJSON() {
 
             if (nodes.length === 0) {
-                alert("저장할 노드가 없습니다.");
+                alert("There are no nodes to save.");
                 return;
             }
 
@@ -479,7 +479,7 @@
 
 
         // ========================================
-        // 10. JSON 데이터 검증
+        // 10. Validate JSON data
         // ========================================
 
         function validateJSON(data) {
@@ -489,10 +489,10 @@
                 !Array.isArray(data.nodes) ||
                 !Array.isArray(data.edges)
             ) {
-                throw new Error("올바른 지도 데이터 형식이 아닙니다.");
+                throw new Error("Invalid map data format.");
             }
 
-            // 노드 검증
+            // Validate nodes
             for (let i = 0; i < data.nodes.length; i++) {
 
                 const node = data.nodes[i];
@@ -507,11 +507,11 @@
                     node.x >= canvas.width ||
                     node.y >= canvas.height
                 ) {
-                    throw new Error(`잘못된 노드 데이터: ${i}`);
+                    throw new Error(`Invalid node data: ${i}`);
                 }
             }
 
-            // 간선 검증
+            // Validate edges
             for (let i = 0; i < data.edges.length; i++) {
 
                 const edge = data.edges[i];
@@ -528,10 +528,10 @@
                     !Number.isInteger(edge.weight) ||
                     edge.weight <= 0
                 ) {
-                    throw new Error(`잘못된 간선 데이터: ${i}`);
+                    throw new Error(`Invalid edge data: ${i}`);
                 }
 
-                // 중복 간선 검사
+                // Check for duplicate edges
                 for (let j = 0; j < i; j++) {
 
                     const previous = data.edges[j];
@@ -543,7 +543,7 @@
                         (previous.from === edge.to &&
                          previous.to === edge.from)
                     ) {
-                        throw new Error(`중복된 간선 데이터: ${i}`);
+                        throw new Error(`Duplicate edge data: ${i}`);
                     }
                 }
             }
@@ -551,7 +551,7 @@
 
 
         // ========================================
-        // 11. JSON 파일 불러오기
+        // 11. Load JSON
         // ========================================
 
         document.getElementById("jsonInput")
@@ -562,7 +562,7 @@
                 if (!file) return;
 
                 if (!imageLoaded) {
-                    alert("먼저 기존 작업에 사용한 지도 이미지를 불러오세요.");
+                    alert("Load the map image used by the existing work first.");
                     event.target.value = "";
                     return;
                 }
@@ -577,7 +577,7 @@
                         validateJSON(data);
 
                         if (nodes.length > 0) {
-                            if (!confirm("현재 작업을 불러온 데이터로 교체하시겠습니까?")) {
+                            if (!confirm("Replace the current work with the loaded data?")) {
                                 return;
                             }
                         }
@@ -590,16 +590,16 @@
 
                         draw();
 
-                        alert("지도 데이터를 불러왔습니다.");
+                        alert("Map data loaded.");
                     }
 
                     catch (error) {
-                        alert("JSON 불러오기 실패: " + error.message);
+                        alert("Failed to load JSON: " + error.message);
                     }
                 };
 
                 reader.onerror = function () {
-                    alert("파일을 읽을 수 없습니다.");
+                    alert("Could not read the file.");
                 };
 
                 reader.readAsText(file);
@@ -608,17 +608,17 @@
 
 
         // ========================================
-        // 12. 노드 및 간선 개수 표시
+        // 12. Display node and edge counts
         // ========================================
 
         function updateInfo() {
             document.getElementById("info").textContent =
-                `노드: ${nodes.length}개 | 간선: ${edges.length}개`;
+                `Nodes: ${nodes.length} | Edges: ${edges.length}`;
         }
 
 
         // ========================================
-        // 13. 단축키
+        // 13. Keyboard shortcuts
         // ========================================
 
         document.addEventListener("keydown", function (event) {
@@ -637,11 +637,11 @@
         });
 
 
-        // 화면 크기 변경 시 다시 그리기
+        // Redraw when the screen size changes
         window.addEventListener("resize", draw);
 
 
-        // 편집 내용 유실 방지
+        // Prevent accidental loss of editing work
         window.addEventListener("beforeunload", function (event) {
 
             if (nodes.length > 0) {

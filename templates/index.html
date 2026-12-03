@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,7 +15,7 @@
       <div class="subtitle">Find a perfect meeting place.</div>
     </div>
     <div class="header-actions">
-      <a class="header-tag complexity-link" href="{{ url_for('complexity') }}">시간 복잡도</a>
+      <a class="header-tag complexity-link" href="{{ url_for('complexity') }}">Time Complexity</a>
     </div>
   </div>
 </header>
@@ -26,70 +26,69 @@
         <canvas id="mapCanvas" width="1075" height="640"></canvas>
       </div>
       <div class="map-error" id="mapError" hidden></div>
-      
     </section>
 
     <aside class="panel settings-panel">
       <div id="setupView" class="sidebar-view">
         <div class="setup-topbar" id="setupResultBar" hidden>
-          <button type="button" class="ghost-btn reset-pill" id="resetSettingsButton">↻ 다시 설정</button>
-          <button type="button" class="ghost-btn" id="viewResultButton">결과 보기 →</button>
+          <button type="button" class="ghost-btn reset-pill" id="resetSettingsButton">↻ Reset</button>
+          <button type="button" class="ghost-btn" id="viewResultButton">View Result →</button>
         </div>
 
         <div class="selection-summary-card" id="selectionSummaryCard">
-          <span class="selection-summary-label">선택된 출발지</span>
-          <strong class="selection-summary-value" id="selectedCount">0개</strong>
+          <span class="selection-summary-label">Selected Starting Points</span>
+          <strong class="selection-summary-value" id="selectedCount">0</strong>
         </div>
 
-        <label class="section-label">출발지 목록</label>
+        <label class="section-label">Starting Points</label>
         <div class="selected-box">
           <div class="node-list" id="selectedList">
-            <span class="empty-text">지도에서 노드를 클릭해 주세요.</span>
+            <span class="empty-text">Click nodes on the map.</span>
           </div>
         </div>
-        <button class="secondary-btn" id="clearButton" type="button" hidden>↻ 출발지 초기화</button>
+        <button class="secondary-btn" id="clearButton" type="button" hidden>↻ Clear Starting Points</button>
 
-        <label class="section-label" for="algorithm">길 찾기 알고리즘</label>
+        <label class="section-label" for="algorithm">Pathfinding Algorithm</label>
         <select id="algorithm">
-          <option value="" selected disabled hidden>알고리즘을 선택해 주세요</option>
-          <option value="bfs">BFS - 너비 우선 탐색</option>
-          <option value="dijkstra">Dijkstra - 최단 경로 탐색</option>
+          <option value="" selected disabled hidden>Select an algorithm</option>
+          <option value="bfs">BFS - Breadth-First Search</option>
+          <option value="dijkstra">Dijkstra - Shortest Path Search</option>
         </select>
 
-        <label class="section-label" for="criterion">만남 장소 선정 기준</label>
+        <label class="section-label" for="criterion">Meeting Point Criterion</label>
         <select id="criterion">
-          <option value="" selected disabled hidden>선정 기준을 선택해 주세요</option>
-          <option value="min_sum">모두의 총 이동 거리 줄이기</option>
-          <option value="min_max">가장 멀리서 오는 사람 배려하기</option>
+          <option value="" selected disabled hidden>Select a criterion</option>
+          <option value="min_sum">Minimize everyone's total travel distance</option>
+          <option value="min_max">Minimize the farthest person's travel distance</option>
         </select>
 
-        <button class="primary-btn" id="runButton" type="button" disabled>최적 만남 지점 찾기</button>
+        <button class="primary-btn" id="runButton" type="button" disabled>Find the Optimal Meeting Point</button>
       </div>
 
       <div id="resultView" class="sidebar-view" hidden>
         <div class="result-topbar">
-          <button type="button" class="ghost-btn" id="viewSetupButton">← 설정 보기</button>
-          <button type="button" class="ghost-btn replay-pill" id="miniReplayButton" hidden>↻ 다시 보기</button>
+          <button type="button" class="ghost-btn" id="viewSetupButton">← View Settings</button>
+          <button type="button" class="ghost-btn replay-pill" id="miniReplayButton" hidden>↻ Replay</button>
         </div>
 
         <section class="animation-panel" id="animationPanel" hidden>
           <div class="animation-header">
-            <h3>길을 찾는 중</h3>
+            <h3>Finding the Route</h3>
             <span class="progress-badge" id="progressText">0%</span>
           </div>
           <div class="progress-track"><div id="progressBar"></div></div>
-          <p class="animation-detail" id="phaseText">탐색 준비</p>
-          <p class="hint" id="currentNodeText">탐색을 기다리는 중...</p>
+          <p class="animation-detail" id="phaseText">Preparing search</p>
+          <p class="hint" id="currentNodeText">Waiting to begin search...</p>
           <div class="animation-buttons">
-            <button type="button" id="playButton">⏸ 일시정지</button>
-            <button type="button" id="stepButton">⏭ 한 단계</button>
-            <button type="button" id="replayButton">↻ 처음부터</button>
+            <button type="button" id="playButton">⏸ Pause</button>
+            <button type="button" id="stepButton">⏭ One Step</button>
+            <button type="button" id="replayButton">↻ Start Over</button>
           </div>
-          <label class="section-label" for="animationSpeed">탐색 속도</label>
+          <label class="section-label" for="animationSpeed">Search Speed</label>
           <select id="animationSpeed">
-            <option value="1000">느리게</option>
-            <option value="500" selected>보통</option>
-            <option value="180">빠르게</option>
+            <option value="1000">Slow</option>
+            <option value="500" selected>Normal</option>
+            <option value="180">Fast</option>
           </select>
         </section>
 

@@ -221,7 +221,7 @@ select:focus-visible,
     color: #6b7f55;
 }
 
-/* 우측 사이드 패널 */
+/* Right sidebar panel */
 .settings-panel {
     padding: 20px;
 }
@@ -279,7 +279,7 @@ select:focus-visible,
     margin-top: 0;
 }
 
-/* 커스텀 테마 드롭다운 */
+/* Custom theme dropdown */
 .native-select-hidden {
     position: absolute;
     width: 1px;
@@ -453,7 +453,7 @@ select:focus-visible,
     transform: scale(1);
 }
 
-/* 출발지 선택 박스 */
+/* Starting-point selection box */
 .selected-box {
     background: var(--soft);
     border: 2px solid #c4d4ac;
@@ -574,7 +574,7 @@ select:focus-visible,
     box-shadow: 0 1px 0 #d5ae8b;
 }
 
-/* 결과/탐색 및 설정 상단 바 */
+/* Result/search and settings top bars */
 .setup-topbar,
 .result-topbar {
     display: flex;
@@ -624,7 +624,7 @@ select:focus-visible,
     box-shadow: 0 3px 0 #cfb082;
 }
 
-/* 탐색 애니메이션 카드 */
+/* Search animation card */
 .animation-panel {
     padding: 16px;
     background: var(--soft);
@@ -718,7 +718,7 @@ select:focus-visible,
     box-shadow: 0 1px 0 #b7cc97;
 }
 
-/* 깔끔한 결과 카드 */
+/* Result card */
 .result-panel:not([hidden]) {
     animation: panelReveal 0.28s var(--ease-soft);
 }

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>시간 복잡도 · Where To Meet?</title>
+  <title>Time Complexity · Where To Meet?</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='20261201') }}">
   <style>
     .complexity-panel { margin: 1rem 0; }
@@ -21,37 +21,37 @@
 <p>
   <a class="header-tag complexity-link" href="{{ url_for('home') }}"
      style="display: inline-block;">
-    ← 지도로 돌아가기
+    ← Back to Map
   </a>
-</p>  <h1>시간 복잡도</h1>
+</p>  <h1>Time Complexity</h1>
   <section class="panel complexity-panel">
-    <h2>핵심 연산의 Big-O</h2>
-    <p>V는 노드 수, E는 도로 연결 수, K는 출발점 수입니다.</p>
+    <h2>Big-O of Core Operations</h2>
+    <p>V is the number of nodes, E is the number of road connections, and K is the number of starting points.</p>
     <div class="complexity-table">
       <table>
-        <thead><tr><th scope="col">연산</th><th scope="col">최악 시간 복잡도</th></tr></thead>
+        <thead><tr><th scope="col">Operation</th><th scope="col">Worst-Case Time Complexity</th></tr></thead>
         <tbody>
-          <tr><td>인접 리스트에 원소 추가, 그래프 간선 추가, 인접 리스트 시작점 조회</td><td><code>O(1)</code></td></tr>
-          <tr><td>그래프 초기화</td><td><code>O(V)</code></td></tr>
-          <tr><td>큐 삽입·삭제·비어 있는지 확인</td><td><code>O(1)</code></td></tr>
-          <tr><td>최소 힙 초기화</td><td><code>O(V)</code></td></tr>
-          <tr><td>최소 힙 삽입·최솟값 삭제·키 감소</td><td><code>O(log V)</code></td></tr>
-          <tr><td>최소 힙 포함 여부·비어 있는지 확인</td><td><code>O(1)</code></td></tr>
-          <tr><td>BFS 1회</td><td><code>O(V + E)</code></td></tr>
-          <tr><td>다익스트라 1회</td><td><code>O((V + E) log V)</code></td></tr>
-          <tr><td>만남 장소 후보 비교와 경로 복원</td><td><code>O(KV)</code></td></tr>
-          <tr><td>만남 장소 탐색 전체 (BFS)</td><td><code>O(K(V + E))</code></td></tr>
-          <tr><td>만남 장소 탐색 전체 (다익스트라)</td><td><code>O(K(V + E) log V)</code></td></tr>
+          <tr><td>Add an adjacency-list element, add a graph edge, or retrieve an adjacency-list start</td><td><code>O(1)</code></td></tr>
+          <tr><td>Initialize the graph</td><td><code>O(V)</code></td></tr>
+          <tr><td>Queue insert, delete, or empty check</td><td><code>O(1)</code></td></tr>
+          <tr><td>Initialize the minimum heap</td><td><code>O(V)</code></td></tr>
+          <tr><td>Heap insert, minimum delete, or key decrease</td><td><code>O(log V)</code></td></tr>
+          <tr><td>Heap membership or empty check</td><td><code>O(1)</code></td></tr>
+          <tr><td>One BFS run</td><td><code>O(V + E)</code></td></tr>
+          <tr><td>One Dijkstra run</td><td><code>O((V + E) log V)</code></td></tr>
+          <tr><td>Compare meeting-point candidates and reconstruct paths</td><td><code>O(KV)</code></td></tr>
+          <tr><td>Complete meeting-point search (BFS)</td><td><code>O(K(V + E))</code></td></tr>
+          <tr><td>Complete meeting-point search (Dijkstra)</td><td><code>O(K(V + E) log V)</code></td></tr>
         </tbody>
       </table>
     </div>
   </section>
   <section class="panel complexity-panel">
-    <h2>입력 크기에 따른 BFS 실행 시간</h2>
-    <p>일렬로 연결한 그래프의 0번 노드에서 BFS를 20회 실행한 중앙값입니다. 그래프 생성 시간과 준비 실행 1회는 제외했습니다. 이 페이지를 열 때 서버에서 측정하므로 값은 실행마다 달라질 수 있습니다.</p>
+    <h2>BFS Runtime by Input Size</h2>
+    <p>The median of 20 BFS runs from node 0 in a linearly connected graph. Graph creation time and one warm-up run are excluded. The server measures these values when this page loads, so they may vary between runs.</p>
     <div class="complexity-table">
       <table>
-        <thead><tr><th scope="col">노드 수</th><th scope="col">도로 연결 수</th><th scope="col">중앙값 (ms)</th></tr></thead>
+        <thead><tr><th scope="col">Nodes</th><th scope="col">Road Connections</th><th scope="col">Median (ms)</th></tr></thead>
         <tbody>
           {% for row in results %}
           <tr><td>{{ row.nodes }}</td><td>{{ row.edges }}</td><td>{{ "%.4f"|format(row.median_ms) }}</td></tr>

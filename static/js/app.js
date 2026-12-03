@@ -3,7 +3,7 @@ const canvas = $("mapCanvas");
 const ctx = canvas.getContext("2d");
 const background = new Image();
 
-// 참가자별 탐색 영역과 최종 경로를 서로 구분하는 색상 팔레트다.
+// Distinguishes each participant's search area and final route with a dedicated color palette.
 const colors = [
     "#ff365e",
     "#783cfa",
@@ -31,7 +31,7 @@ let isRestoringState = false;
 
 
 // ========================================
-// 1. 지도 데이터 불러오기
+// 1. Load map data
 // ========================================
 
 async function initializeMap() {
@@ -39,7 +39,7 @@ async function initializeMap() {
         const response = await fetch("/api/map-data");
 
         if (!response.ok) {
-            throw new Error("지도 데이터를 불러오지 못했습니다.");
+            throw new Error("Could not load the map data.");
         }
 
         mapData = await response.json();
@@ -62,7 +62,7 @@ async function initializeMap() {
         background.onerror = () => {
             $("mapError").hidden = false;
             $("mapError").textContent =
-                "지도 이미지를 불러오지 못했습니다. data/map_background.png 경로를 확인해 주세요.";
+                "Could not load the map image. Check the data/map_background.png path.";
         };
 
         background.src = "/map-background";
@@ -70,13 +70,13 @@ async function initializeMap() {
     } catch (error) {
         $("mapError").hidden = false;
         $("mapError").textContent =
-            `지도 로딩 실패: ${error.message}`;
+            `Map loading failed: ${error.message}`;
     }
 }
 
 
 // ========================================
-// 2. 지도 그리기
+// 2. Draw the map
 // ========================================
 
 function drawMap() {
@@ -93,8 +93,8 @@ function drawMap() {
         canvas.height
     );
 
-    // 기본 간선
-    // 기본 간선은 지도와 자연스럽게 어우러지는 반투명 녹색으로 그린다.
+    // Base edges
+    // Draw base edges in translucent green to blend naturally with the map.
     ctx.strokeStyle = "rgba(83, 110, 70, .55)";
     ctx.lineWidth = 2;
 
@@ -110,7 +110,7 @@ function drawMap() {
         ctx.stroke();
     }
 
-    // 탐색 과정 표시
+    // Display the search process
     if (animationData && phase !== "idle") {
 
         animationData.visit_orders.forEach((order, i) => {
@@ -118,7 +118,7 @@ function drawMap() {
             const color = colors[i % colors.length];
             const visited = new Set(order.slice(0, exploreStep));
 
-            // 현재까지 탐색한 노드 사이의 간선도 참가자 색상으로 표시한다.
+            // Draw edges between nodes explored so far in the participant's color.
             for (const edge of mapData.edges) {
                 if (!visited.has(edge.from) ||
                     !visited.has(edge.to)) continue;
@@ -143,16 +143,16 @@ function drawMap() {
                 ctx.beginPath();
                 ctx.arc(n.x, n.y, 10, 0, Math.PI * 2);
 
-                // 탐색한 노드는 해당 참가자의 색상으로 채운다.
+                // Fill explored nodes with the corresponding participant's color.
                 ctx.fillStyle = color;
                 ctx.strokeStyle = color;
-                // 지도 배경과 노드 정보를 함께 볼 수 있도록 탐색 색상을 반투명하게 한다.
+                // Make search colors translucent so the map and node data remain visible.
                 ctx.globalAlpha = .75;
                 ctx.fill();
-                // 이후에 그리는 요소가 투명해지지 않도록 기본 불투명도로 되돌린다.
+                // Restore the default opacity so later elements are not transparent.
                 ctx.globalAlpha = 1;
 
-                // 탐색 노드의 가장자리는 밝은 아이보리색으로 구분한다.
+                // Outline explored nodes in light ivory to distinguish them clearly.
                 ctx.strokeStyle = "#fff8e8";
                 ctx.lineWidth = 2;
                 ctx.stroke();
@@ -160,7 +160,7 @@ function drawMap() {
         });
     }
 
-    // 최종 경로 표시
+    // Display final routes
     if (animationData &&
         (phase === "route" || phase === "done")) {
 
@@ -173,7 +173,7 @@ function drawMap() {
                 : Math.min(routeStep + 1, path.length);
 
             ctx.beginPath();
-            // 최종 경로도 탐색 때와 같은 참가자 색상으로 연결한다.
+            // Draw final routes in the same participant colors used during search.
             ctx.strokeStyle = colors[i % colors.length];
             ctx.lineWidth = 6;
             ctx.lineCap = "round";
@@ -195,7 +195,7 @@ function drawMap() {
         });
     }
 
-    // 노드 표시
+    // Display nodes
     for (const n of mapData.nodes) {
 
         const sourceIndex = selectedSources.indexOf(n.id);
@@ -215,7 +215,7 @@ function drawMap() {
                 ctx.fill();
             }
 
-            // 출발지는 참가자 색상을 유지한 지도 핀 모양으로 표시한다.
+            // Show starting points as map pins that retain the participant color.
             ctx.save();
             ctx.translate(n.x, n.y - 10);
             ctx.scale(1.3, 1.3);
@@ -245,7 +245,7 @@ function drawMap() {
         }
 
         if (isMeeting) {
-            // 이모지 대신 직접 그려 별의 색상과 외곽선을 확실히 제어한다.
+            // Draw stars directly instead of using emoji so their colors and outlines are controlled precisely.
             ctx.save();
             ctx.translate(n.x, n.y);
             ctx.beginPath();
@@ -275,7 +275,7 @@ function drawMap() {
             continue;
         }
 
-        // 선택되지 않은 일반 노드는 흰색으로 표시한다.
+        // Leave unselected regular nodes white.
         const fill = "#ffffff";
         const radius = isHovered ? 4 : 2;
 
@@ -288,24 +288,24 @@ function drawMap() {
 
         ctx.beginPath();
         ctx.arc(n.x, n.y + 2, radius + 1, 0, Math.PI * 2);
-        // 노드 아래에 반투명한 갈색 그림자를 넣어 지도에서 떠 보이게 한다.
+        // Add a translucent brown shadow below nodes to lift them above the map.
         ctx.fillStyle = "rgba(50,40,30,.2)";
         ctx.fill();
 
         ctx.beginPath();
         ctx.arc(n.x, n.y, radius, 0, Math.PI * 2);
-        // 노드 상태에 따라 위에서 결정한 색상으로 본체를 채운다.
+        // Fill the node body with the color selected for its state.
         ctx.fillStyle = fill;
         ctx.fill();
 
         ctx.lineWidth = 3;
-        // 노드 외곽선은 밝은 아이보리색으로 지도 배경과 분리한다.
+        // Outline nodes in light ivory to separate them from the map background.
         ctx.strokeStyle = "#fff8e8";
         ctx.stroke();
 
         ctx.font = "600 12px 'Pretendard Variable', Pretendard, -apple-system, sans-serif";
         ctx.textAlign = "left";
-        // 노드 번호는 밝은 지도 위에서도 읽기 쉬운 진한 갈색으로 표시한다.
+        // Use dark brown node numbers so they remain readable over the bright map.
         ctx.fillStyle = "#493b2d";
         ctx.fillText(n.id, n.x + 9, n.y - 9);
     }
@@ -313,7 +313,7 @@ function drawMap() {
 
 
 // ========================================
-// 3. 지도에서 노드 선택
+// 3. Select nodes on the map
 // ========================================
 
 function findNearestNode(clientX, clientY) {
@@ -408,7 +408,7 @@ canvas.addEventListener("click", event => {
 
 
 // ========================================
-// 4. 출발지 선택 목록
+// 4. Starting-point selection list
 // ========================================
 
 function saveState() {
@@ -429,7 +429,7 @@ function saveState() {
         };
         sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (_) {
-        // sessionStorage 사용 불가 시 무시
+        // Ignore state when sessionStorage is unavailable
     }
 }
 
@@ -489,14 +489,14 @@ function restoreState() {
                 $("resultPanel").hidden = true;
                 $("miniReplayButton").hidden = true;
                 playing = false;
-                $("playButton").textContent = "▶ 재생";
+                $("playButton").textContent = "▶ Play";
                 updateAnimationUI();
             }
 
             showSidebarView(saved.currentView === "setup" ? "setup" : "result");
         }
     } catch (_) {
-        // 손상된 저장 상태는 무시
+        // Ignore corrupted saved state
     } finally {
         isRestoringState = false;
     }
@@ -536,7 +536,7 @@ function updateSelection() {
     const ready = selectedSources.length >= 2;
 
     $("selectedCount").textContent =
-        `${selectedSources.length}개`;
+        `${selectedSources.length}`;
 
     $("selectionSummaryCard").classList.toggle("is-ready", ready);
 
@@ -555,7 +555,7 @@ function updateSelection() {
 
         empty.className = "empty-text";
         empty.textContent =
-            "지도에서 노드를 클릭해 주세요.";
+            "Click nodes on the map.";
 
         list.append(empty);
     }
@@ -648,7 +648,7 @@ function showResultMessage(message) {
 
 
 // ========================================
-// 5. 최적 만남 지점 찾기
+// 5. Find the optimal meeting point
 // ========================================
 
 async function findMeetingPoint() {
@@ -658,7 +658,7 @@ async function findMeetingPoint() {
     stopTimer();
 
     $("runButton").disabled = true;
-    $("runButton").textContent = "계산 중...";
+    $("runButton").textContent = "Calculating...";
 
     try {
 
@@ -685,13 +685,13 @@ async function findMeetingPoint() {
 
         if (!response.ok) {
             throw new Error(
-                data.message || "요청 실패"
+                data.message || "Request failed"
             );
         }
 
         if (!data.success) {
             showResultMessage(
-                data.message || "공통 만남 지점이 없습니다."
+                data.message || "No shared meeting point was found."
             );
             return;
         }
@@ -701,7 +701,7 @@ async function findMeetingPoint() {
             !Array.isArray(data.paths)
         ) {
             throw new Error(
-                "API 응답에 visit_orders 또는 paths가 없습니다."
+                "The API response does not contain visit_orders or paths."
             );
         }
 
@@ -721,20 +721,20 @@ async function findMeetingPoint() {
 
     } catch (error) {
 
-        showResultMessage("오류: " + error.message);
+        showResultMessage("Error: " + error.message);
 
     } finally {
 
         updateRunButton();
 
         $("runButton").textContent =
-            "최적 만남 지점 찾기";
+            "Find the Optimal Meeting Point";
     }
 }
 
 
 // ========================================
-// 6. 애니메이션 시작
+// 6. Start visualization
 // ========================================
 
 function startVisualization(data) {
@@ -755,7 +755,7 @@ function startVisualization(data) {
     playing = true;
 
     $("playButton").textContent =
-        "⏸ 일시정지";
+        "⏸ Pause";
 
     updateAnimationUI();
     drawMap();
@@ -791,13 +791,13 @@ function stopTimer() {
     }
 
     if ($("playButton")) {
-        $("playButton").textContent = "▶ 재생";
+        $("playButton").textContent = "▶ Play";
     }
 }
 
 
 // ========================================
-// 7. 재생 및 일시정지
+// 7. Play and pause
 // ========================================
 
 function togglePlay() {
@@ -813,7 +813,7 @@ function togglePlay() {
         playing = true;
 
         $("playButton").textContent =
-            "⏸ 일시정지";
+            "⏸ Pause";
 
         startTimer();
     }
@@ -821,7 +821,7 @@ function togglePlay() {
 
 
 // ========================================
-// 8. 탐색 한 단계 진행
+// 8. Advance one search step
 // ========================================
 
 function advanceStep() {
@@ -868,7 +868,7 @@ function advanceStep() {
 
 
 // ========================================
-// 9. 진행 상황 표시
+// 9. Update progress
 // ========================================
 
 function updateAnimationUI() {
@@ -890,28 +890,28 @@ function updateAnimationUI() {
         percent = 70 * exploreStep /
             Math.max(1, maxExplore);
 
-        label = "노드 탐색 중";
+        label = "Exploring nodes";
 
         detail =
-            `탐색 단계 ${exploreStep} / ${maxExplore}`;
+            `Search step ${exploreStep} / ${maxExplore}`;
 
     } else if (phase === "route") {
 
         percent = 70 + 30 * routeStep /
             Math.max(1, maxRoute - 1);
 
-        label = "최종 경로 표시 중";
+        label = "Displaying final routes";
 
         detail =
-            `Node ${animationData.meeting_node}까지 경로를 그리고 있어요.`;
+            `Drawing routes to Node ${animationData.meeting_node}.`;
 
     } else {
 
         percent = 100;
-        label = "탐색 완료!";
+        label = "Search complete!";
 
         detail =
-            `Node ${animationData.meeting_node}에서 만났어요!`;
+            `Meeting at Node ${animationData.meeting_node}!`;
     }
 
     $("phaseText").textContent = label;
@@ -927,7 +927,7 @@ function updateAnimationUI() {
 
 
 // ========================================
-// 10. 속도 조절 및 다시 보기
+// 10. Speed control and replay
 // ========================================
 
 function changeSpeed() {
@@ -947,7 +947,7 @@ function replay() {
 
 
 // ========================================
-// 11. 결과 표시
+// 11. Display results
 // ========================================
 
 function showResult(data) {
@@ -965,7 +965,7 @@ function showResult(data) {
 
     const label = document.createElement("div");
     label.className = "result-hero-label";
-    label.textContent = "찾은 만남 장소";
+    label.textContent = "Meeting Place Found";
 
     const node = document.createElement("div");
     node.className = "result-hero-node";
@@ -989,8 +989,8 @@ function showResult(data) {
     metrics.className = "result-metrics";
 
     const metricItems = [
-        { label: "총 이동 비용", value: data.total_cost },
-        { label: "최대 개인 비용", value: data.max_cost }
+        { label: "Total Travel Cost", value: data.total_cost },
+        { label: "Maximum Individual Cost", value: data.max_cost }
     ];
 
     metricItems.forEach(entry => {
@@ -1015,13 +1015,13 @@ function showResult(data) {
         const searchTime = document.createElement("div");
         searchTime.className = "search-time-card";
         searchTime.textContent =
-            `경로 탐색 계산 시간: ${(data.search_seconds * 1000).toFixed(3)} ms`;
+            `Path search calculation time: ${(data.search_seconds * 1000).toFixed(3)} ms`;
         box.append(searchTime);
     }
 
     const heading = document.createElement("div");
     heading.className = "participants-heading";
-    heading.textContent = `참가자별 경로 (${data.costs.length}명)`;
+    heading.textContent = `Routes by Participant (${data.costs.length})`;
     box.append(heading);
 
     const list = document.createElement("div");
@@ -1041,12 +1041,12 @@ function showResult(data) {
         dot.className = "participant-dot";
         dot.style.background = colors[i % colors.length];
 
-        const nameText = document.createTextNode(`참가자 ${i + 1}`);
+        const nameText = document.createTextNode(`Participant ${i + 1}`);
         name.append(dot, nameText);
 
         const costBadge = document.createElement("span");
         costBadge.className = "cost-badge";
-        costBadge.textContent = `비용 ${cost}`;
+        costBadge.textContent = `Cost ${cost}`;
 
         head.append(name, costBadge);
 
@@ -1063,7 +1063,7 @@ function showResult(data) {
 
 
 // ========================================
-// 12. 커스텀 테마 드롭다운
+// 12. Custom theme dropdown
 // ========================================
 
 const customSelectRegistry = [];
@@ -1310,7 +1310,7 @@ function initializeSelects() {
 
 
 // ========================================
-// 13. 버튼 이벤트 연결
+// 13. Connect button events
 // ========================================
 
 $("runButton").addEventListener(
@@ -1381,7 +1381,7 @@ window.addEventListener("pagehide", saveState);
 
 
 // ========================================
-// 14. 초기 실행
+// 14. Initial setup
 // ========================================
 
 initializeSelects();
